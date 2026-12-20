@@ -12,6 +12,7 @@ import {
 import { pityInfo, pull } from './gacha.js';
 import { fmt, fmtCompact, clamp, TAU } from './util.js';
 import { net } from './net.js';
+import { account } from './account.js';
 import { makeWorldMap } from './two-view.js';
 
 const $ = id => document.getElementById(id);
@@ -66,6 +67,9 @@ export class UI {
       panelBody: $('panel-body'), dialog: $('dialog'), dialogWho: $('dialog-who'), dialogText: $('dialog-text'),
       dialogHint: $('dialog-hint'), lockHint: $('lock-hint'), titleVersion: $('title-version'),
       titleTip: $('title-tip'), rotate: $('rotate'),
+      create: $('create'), ccName: $('cc-name'),
+      tutorial: $('tutorial'), tutStep: $('tut-step'), tutTitle: $('tut-title'), tutText: $('tut-text'),
+      tutKeys: $('tut-keys'), tutDots: $('tut-dots'), tutDevice: $('tut-device'),
     };
     this.el.titleVersion.textContent = 'v' + APP_VERSION;
     this.el.loading.classList.add('done');
@@ -79,6 +83,7 @@ export class UI {
     this.bindBus();
     this.buildParty();
     this.setTip();
+    $('btn-continue')?.classList.toggle('hidden', !state.player.created);
     setInterval(() => this.setTip(), 9000);
     this.checkOrientation();
     window.addEventListener('resize', () => { this.checkOrientation(); this.game.view?.resize?.(); this.game.twoView?.resize?.(); });
@@ -93,9 +98,30 @@ export class UI {
 
   // ── 标题 ───────────────────────────────────────────────
   bindTitle() {
-    $('btn-start').addEventListener('click', () => { this.hideTitle(); this.game.start('new'); });
-    $('btn-continue').addEventListener('click', () => { this.hideTitle(); this.game.start('continue'); });
+    $('btn-start').addEventListener('click', () => {
+      if (!state.player.created) { this.game.openCreate(); return; }
+      this.hideTitle(); this.game.start('continue');
+    });
+    $('btn-continue').addEventListener('click', () => {
+      if (!state.player.created) { this.game.openCreate(); return; }
+      this.hideTitle(); this.game.start('continue');
+    });
+    $('btn-title-settings')?.addEventListener('click', () => this.openPanel('menu'));
     $('btn-title-coop')?.addEventListener('click', () => this.openPanel('coop'));
+    $('cc-back')?.addEventListener('click', () => { this.game.closeCreate(); this.showTitle(); });
+    $('cc-confirm')?.addEventListener('click', () => {
+      const name = ($('cc-name').value || '').trim().slice(0, 12);
+      if (!name) { this.toast('先给自己取个名字', 'warn'); return; }
+      this.game.confirmCreate(name, this.game.previewGender || state.player.gender);
+    });
+    $('cc-name')?.addEventListener('keydown', e => { if (e.key === 'Enter') $('cc-confirm')?.click(); });
+    document.querySelectorAll('.gender-card').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.gender-card').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      this.game.setPreviewGender(b.dataset.gender);
+    }));
+    $('tut-next')?.addEventListener('click', () => this.game.tutorialNext());
+    $('tut-skip')?.addEventListener('click', () => this.game.finishTutorial(true));
   }
   setTip() {
     if (!this.el.titleTip) return;
@@ -109,11 +135,60 @@ export class UI {
   }
   showTitle() {
     this.titleVisible = true;
+    this.el.create.classList.add('hidden');
+    this.el.tutorial.classList.add('hidden');
+    const cb = $('btn-continue'); if (cb) cb.classList.toggle('hidden', !state.player.created);
     this.el.title.classList.remove('hidden');
     this.el.hud.classList.add('hidden');
     this.el.mobile.classList.add('hidden');
     this.closePanel(true);
   }
+
+  // ── 创建 / 教程 ───────────────────────────────────────
+  showCreate() {
+    this.el.tutorial.classList.add('hidden');
+    this.el.title.classList.add('hidden');
+    this.el.hud.classList.add('hidden');
+    this.el.mobile.classList.add('hidden');
+    this.el.create.classList.remove('hidden');
+    this.titleVisible = false;
+    const name = $('cc-name');
+    if (name) name.value = state.player.name || '旅者';
+    document.querySelectorAll('.gender-card').forEach(b => b.classList.toggle('active', b.dataset.gender === (state.player.gender || 'female')));
+  }
+  hideCreate() {
+    this.el.create.classList.add('hidden');
+  }
+  startTutorial(steps, device) {
+    this.tutSteps = steps || [];
+    this.tutIndex = 0;
+    this.el.tutorial.classList.remove('hidden');
+    this.el.tutDevice.textContent = device === 'mobile' ? '手机 · 横屏' : '桌面 · 键鼠';
+    this.renderTutorial();
+  }
+  setTutorialStep(i) {
+    this.tutIndex = i;
+    this.renderTutorial();
+  }
+  renderTutorial() {
+    const s = this.tutSteps && this.tutSteps[this.tutIndex];
+    if (!s) return;
+    this.el.tutStep.textContent = `${this.tutIndex + 1} / ${this.tutSteps.length}`;
+    this.el.tutTitle.textContent = s.title;
+    this.el.tutText.textContent = s.text;
+    this.el.tutKeys.innerHTML = (s.keys || []).map(k => `<kbd>${esc(k)}</kbd>`).join('');
+    this.el.tutDots.innerHTML = this.tutSteps.map((_, i) => `<i class="${i <= this.tutIndex ? 'on' : ''}"></i>`).join('');
+    document.querySelectorAll('.tut-target').forEach(e => e.classList.remove('tut-target'));
+    if (s.target) { const el = document.querySelector(s.target); if (el) el.classList.add('tut-target'); }
+    const next = $('tut-next');
+    if (next) next.textContent = this.tutIndex >= this.tutSteps.length - 1 ? '完成' : '下一步';
+  }
+  endTutorial() {
+    this.el.tutorial.classList.add('hidden');
+    document.querySelectorAll('.tut-target').forEach(e => e.classList.remove('tut-target'));
+    this.tutSteps = null;
+  }
+
   setCoopAvailable(ok) {
     this.coopOk = ok;
     const b = $('btn-title-coop');
@@ -336,7 +411,8 @@ export class UI {
     const who = typeof line === 'string' ? '' : line.who;
     this.el.dialogWho.textContent = who ? npcName(who) : '';
     this.el.dialogWho.style.color = npcOf(who).color || 'var(--gold)';
-    this.typeText(typeof line === 'string' ? line : line.text || '');
+    const text = String(typeof line === 'string' ? line : line.text || '').replace(/\{name\}/g, state.player.name || '旅者');
+    this.typeText(text);
   }
   typeText(text) {
     clearInterval(this._typeTimer);
@@ -355,7 +431,7 @@ export class UI {
       clearInterval(this._typeTimer);
       this._typing = false;
       const line = this.dialogLines[this.dialogIndex];
-      this.el.dialogText.textContent = typeof line === 'string' ? line : line.text || '';
+      this.el.dialogText.textContent = String(typeof line === 'string' ? line : line.text || '').replace(/\{name\}/g, state.player.name || '旅者');
       return;
     }
     this.dialogIndex++;
@@ -387,7 +463,7 @@ export class UI {
     this.panelOpen = true;
     this.el.panel.classList.remove('hidden');
     this.el.panelTabs.innerHTML = '';
-    const titles = { character: '角色', bag: '背包', map: '地图', gacha: '祈愿', menu: '菜单', coop: '联机' };
+    const titles = { character: '角色', bag: '背包', map: '地图', gacha: '祈愿', menu: '设置', coop: '联机' };
     this.el.panelTitle.textContent = titles[name] || '';
     if (name === 'character') this.renderCharacter();
     else if (name === 'bag') this.renderBag();
@@ -445,6 +521,7 @@ export class UI {
           <div class="talent">${talents.map(k => `<div class="t"><b>${cs.talent[k]}</b>${tNames[k]}<br><button class="btn" data-act="talent" data-key="${k}" ${cs.talent[k] >= 10 ? 'disabled' : ''} style="margin-top:5px;padding:2px 7px;font-size:9px">升级</button></div>`).join('')}</div>
           <div class="row" style="margin-top:10px"><span class="lbl">命座 C1–C6</span><span style="color:var(--gold);font-size:10px">${con}/6</span></div>
           <div class="const-list">${CONSTELLATION_EFFECTS.map(e => `<div class="const ${con >= e.n ? 'on' : ''}"><b>${CONSTELLATION_NAMES[e.n - 1]}</b>${e.label}</div>`).join('')}</div>
+          <div class="row" style="margin-top:10px"><span class="lbl">队伍位置</span><span style="display:flex;gap:5px">${[0,1,2,3].map(slot => `<button class="btn" data-act="party" data-slot="${slot}" style="padding:3px 9px">${slot + 1}</button>`).join('')}</span></div>
           <div class="row" style="margin-top:10px"><span class="lbl">武器</span><span style="font-size:10px;color:var(--muted)">${c.weapon}</span></div>
           ${WEAPONS.filter(w => w.type === c.weapon && (state.weapons[w.id]?.count || 0) > 0).map(w => `<div class="weapon-line"><div><div class="wn">${w.name} <span class="wr">${'★'.repeat(w.rarity)} R${state.weapons[w.id].refine}</span></div><div style="font-size:10px;color:var(--muted)">${w.passive}</div></div><div style="display:flex;gap:6px">${cs.weapon === w.id ? '<span style="color:var(--gold);font-size:10px">已装备</span>' : `<button class="btn" data-act="equip" data-w="${w.id}">装备</button>`}<button class="btn" data-act="refine" data-w="${w.id}" ${state.weapons[w.id].count < 2 || state.weapons[w.id].refine >= 5 ? 'disabled' : ''}>精炼</button></div></div>`).join('')}
         </div>
@@ -460,6 +537,7 @@ export class UI {
     else if (act === 'talent') r = upgradeTalent(this.selectedChar, el.dataset.key);
     else if (act === 'equip') r = equipWeapon(this.selectedChar, el.dataset.w);
     else if (act === 'refine') r = refineWeapon(el.dataset.w);
+    else if (act === 'party') { setPartySlot(+el.dataset.slot, this.selectedChar); r = { ok: true }; this.buildParty(true); }
     if (r && !r.ok) this.toast(r.error, 'warn');
     else if (r && r.ok) { this.toast('完成', 'ok'); this.game.combat?.invalidateStats?.(); this.game.audio?.play('levelup', { volume: 0.4 }); }
     this.renderCharacter();
@@ -577,6 +655,31 @@ export class UI {
   renderMenu() {
     const s = state.settings;
     this.el.panelBody.innerHTML = `
+      <div class="settings-actions">
+        <button class="btn gold" id="set-continue">继续游戏</button>
+        <button class="btn" id="set-tutorial">新手教学模式</button>
+        <button class="btn" id="set-recreate">重新创建角色</button>
+        <button class="btn danger" id="set-reset">重置游戏进度</button>
+      </div>
+      <div class="account-box">
+        <div class="acc-head"><h3>账号与云存档</h3><span id="acc-status">${esc(account.statusText())}</span></div>
+        <div class="acc-hint">本地账号完全离线；Google 登录后存档写入你的 Drive 隐藏应用文件夹，可在别的设备登录同一账号继续。</div>
+        <div class="acc-row">
+          <input id="acc-name" placeholder="本地账号名" maxlength="20" autocomplete="off">
+          <input id="acc-pin" placeholder="4–8 位 PIN" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+          <button class="btn" id="acc-create">创建</button>
+          <button class="btn" id="acc-login">登录</button>
+        </div>
+        <div class="acc-row">
+          <button class="btn" id="acc-google">Google 登录 / 绑定 Drive</button>
+          <button class="btn" id="acc-sync">立即同步</button>
+          <button class="btn danger" id="acc-logout">退出账号</button>
+        </div>
+        <div class="acc-row">
+          <input id="acc-client" placeholder="Google OAuth Client ID（可选）" value="${esc(account.clientId || '')}">
+          <button class="btn" id="acc-save-client">保存 Client ID</button>
+        </div>
+      </div>
       <div class="settings-row"><label>画质</label><select id="set-quality">${['auto', 'high', 'medium', 'low'].map(q => `<option value="${q}" ${s.quality === q ? 'selected' : ''}>${({ auto: '自动', high: '高', medium: '中', low: '低' })[q]}</option>`).join('')}</select></div>
       <div class="settings-row"><label>视图</label><select id="set-view"><option value="3d" ${s.view === '3d' ? 'selected' : ''}>3D 第三人称</option><option value="2d" ${s.view === '2d' ? 'selected' : ''}>2D 战术视图</option></select></div>
       <div class="settings-row"><label>主音量</label><input type="range" id="set-vol" min="0" max="100" value="${Math.round((s.volume ?? 0.7) * 100)}"></div>
@@ -619,6 +722,44 @@ export class UI {
     });
     $('to-coop')?.addEventListener('click', () => this.openPanel('coop'));
     $('to-title').addEventListener('click', () => { this.closePanel(); this.game.toTitle(); this.showTitle(); });
+    $('set-continue').addEventListener('click', () => {
+      this.closePanel();
+      if (!state.player.created) { this.game.openCreate(); return; }
+      if (!this.game.started) { this.hideTitle(); this.game.start('continue'); }
+    });
+    $('set-tutorial').addEventListener('click', () => { this.closePanel(); this.game.startTutorial(); });
+    $('set-recreate').addEventListener('click', () => { this.closePanel(); this.game.openCreate(); });
+    $('set-reset').addEventListener('click', () => {
+      if (!confirm('重置所有进度、角色与祈愿记录？此操作不可撤销。')) return;
+      resetSave(); location.reload();
+    });
+    $('acc-create')?.addEventListener('click', async () => {
+      const r = await account.createLocal($('acc-name').value, $('acc-pin').value);
+      if (!r.ok) this.toast(r.error, 'warn'); else { this.toast('本地账号已创建：' + r.name, 'ok'); this.renderMenu(); }
+    });
+    $('acc-login')?.addEventListener('click', async () => {
+      const r = await account.loginLocal($('acc-name').value, $('acc-pin').value);
+      if (!r.ok) { this.toast(r.error, 'warn'); return; }
+      this.toast('已载入账号存档，正在刷新'); setTimeout(() => location.reload(), 450);
+    });
+    $('acc-google')?.addEventListener('click', async () => {
+      this.toast('正在打开 Google 登录…');
+      const r = await account.googleSignIn();
+      if (!r.ok) { this.toast(r.error, 'warn'); return; }
+      this.toast(r.imported ? '已从 Google Drive 恢复进度' : '已绑定 Google，当前进度已上传');
+      if (r.imported) setTimeout(() => location.reload(), 600); else this.renderMenu();
+    });
+    $('acc-sync')?.addEventListener('click', async () => {
+      const r = await account.syncNow();
+      if (!r.ok) { this.toast(r.error, 'warn'); return; }
+      if (r.imported) { this.toast('云端更新，正在恢复'); setTimeout(() => location.reload(), 500); }
+      else this.toast('已同步到 Google Drive', 'ok');
+    });
+    $('acc-logout')?.addEventListener('click', () => { account.logout(); this.toast('已退出账号'); this.renderMenu(); });
+    $('acc-save-client')?.addEventListener('click', () => {
+      account.setClientId($('acc-client').value);
+      this.toast('Client ID 已保存', 'ok');
+    });
   }
 
   renderCoop() {

@@ -2,7 +2,7 @@
 // 版本唯一来源；标题页 / 设置页从这里读。
 import { NPCS, DIALOGUES, QUESTS, SPAWNS, STORY, CHAPTER_INTRO } from './content.js';
 
-export const APP_VERSION = '1.0.3';
+export const APP_VERSION = '1.1.0';
 export const APP_NAME = 'AETHERIA ECHO';
 export const APP_SUB = '余响之环';
 
@@ -45,6 +45,16 @@ export const GACHA = {
 
 // ── 角色 ──────────────────────────────────────────────────
 export const CHARS = [
+  {
+    id: 'traveler', name: '旅者', title: '回响者', rarity: 5, elem: 'anemo', weapon: 'sword',
+    baseHP: 1080, baseATK: 86, baseDEF: 54,
+    color: '#2b3038', accent: '#e8c67a', hair: '#3a2e28', skin: '#f3d3bd', eye: '#ffd98a',
+    bio: '能听见余响、并让它们排队的人。名字是自己取的，路也是。',
+    quote: '风把路吹开了，我只需要走。',
+    lines: ['风把你的名字带回来了。', '这一路，我会记住。', '下次还一起走吗？'],
+    skill: { name: '回声步', cd: 5.5, mult: 1.9, radius: 4.6, type: 'dash', gain: 15, desc: '踏着余响突进，牵引路径上的敌人。' },
+    burst: { name: '余响之环', cost: 60, mult: 2.9, radius: 6.8, type: 'field', dur: 5, tick: 0.9, desc: '展开回响领域，持续扩散元素。' },
+  },
   {
     id: 'jin', name: '烬', title: '熔星', rarity: 5, elem: 'pyro', weapon: 'sword',
     baseHP: 1180, baseATK: 92, baseDEF: 56,
@@ -152,6 +162,7 @@ export const ENEMIES = [
   E('boss_rock', '磐岩守望者', 'geo', 14000, 180, 200, 1.5, 2.4, 'melee', '#b08a5c', 2.7, { boss: true, elite: true, chapter: 2, tags: ['boss'] }),
   E('boss_tide', '潮汐之喉', 'hydro', 20000, 240, 260, 1.6, 2.6, 'ranged', '#3a86c8', 2.9, { boss: true, elite: true, chapter: 3, tags: ['boss'] }),
   E('boss_ember', '熔心 · 赤王', 'pyro', 26000, 320, 300, 1.8, 2.8, 'melee', '#d95a3a', 3.1, { boss: true, elite: true, chapter: 4, tags: ['boss'] }),
+  E('training_dummy', '训练木桩', 'physical', 999999, 0, 10, 0, 0.7, 'dummy', '#8a7a5c', 1.1, { tags: ['dummy'] }),
 ];
 export const ENEMY_BY_ID = Object.fromEntries(ENEMIES.map(e => [e.id, e]));
 export const BOSS_BY_CHAPTER = { 1: 'boss_wind', 2: 'boss_rock', 3: 'boss_tide', 4: 'boss_ember' };

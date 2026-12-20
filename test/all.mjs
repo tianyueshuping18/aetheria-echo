@@ -98,6 +98,32 @@ test('Boss 按章节 8000→26000 HP', () => {
   assert(ENEMY_BY_ID[BOSS_BY_CHAPTER[4]].hp === 26000, 'c4 26000');
 });
 
+test('旅者档案：7 角色 / 性别 / 名字 / 队伍', () => {
+  assert(CHARS.length === 7, 'chars=' + CHARS.length);
+  const t = CHAR_BY_ID.traveler;
+  assert(t && t.id === 'traveler', 'traveler');
+  assert(state.player.gender === 'female' || state.player.gender === 'male', 'gender');
+  assert(state.party.includes('traveler'), 'party');
+  assert(state.player.created === false, 'new profile created=false');
+  assert(state.tutorial.done === false, 'tutorial fresh');
+  const st = charStats('traveler');
+  assert(st && st.atk > 0 && st.maxHP > 0, 'traveler stats');
+});
+test('旧档迁移：有进度视为已创建、已过教程', () => {
+  const s = migrateSave({ stats: { kills: 3 }, quests: { completed: ['c1a1q1'] } });
+  assert(s.player.created === true, 'created');
+  assert(s.tutorial.done === true, 'tutorial done');
+  assert(s.player.gender === 'female', 'default gender');
+});
+test('性别 / 名字进存档并可迁移', () => {
+  state.player.name = '林渡'; state.player.gender = 'male'; state.player.created = true;
+  const text = exportSave();
+  const r = importSave(text);
+  assert(r.ok, r.error);
+  assert(state.player.name === '林渡', state.player.name);
+  assert(state.player.gender === 'male', state.player.gender);
+});
+
 console.log('\n▶ 高度场');
 test('heightAt 全域有限', () => {
   for (let x = -230; x <= 230; x += 23) for (let z = -230; z <= 230; z += 23) {

@@ -306,3 +306,80 @@ body.mobile.portrait #hud,body.mobile.portrait #mobile,body.mobile.portrait #tit
 
 #cancel-zone{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;border:1px dashed rgba(255,120,100,.55);color:#ff9a8a;display:none;align-items:center;justify-content:center;font-size:11px;letter-spacing:.1em;background:rgba(80,20,20,.35);z-index:7;pointer-events:none}
 #cancel-zone.on{display:flex}
+
+/* ── 角色创建 ── */
+#create{position:absolute;inset:0;z-index:65;display:flex;align-items:center;justify-content:flex-end;padding:4vh 6vw;background:linear-gradient(90deg,rgba(8,6,12,.02) 10%,rgba(8,6,12,.12) 42%,rgba(8,6,12,.72) 66%,rgba(8,6,12,.9))}
+.create-vignette{position:absolute;inset:0;background:radial-gradient(60% 70% at 30% 50%,transparent 20%,rgba(0,0,0,.35) 100%);pointer-events:none}
+.create-card{position:relative;width:min(440px,46vw);background:linear-gradient(160deg,rgba(24,18,32,.92),rgba(12,9,17,.96));border:1px solid rgba(232,198,122,.35);border-radius:14px;padding:26px 28px 20px;box-shadow:0 30px 100px #000b,inset 0 0 60px #0005;backdrop-filter:blur(10px)}
+.create-eyebrow{font-size:9px;letter-spacing:.4em;color:var(--gold);opacity:.8}
+.create-card h2{font-family:var(--serif);font-weight:500;font-size:30px;letter-spacing:.12em;color:#f2e3c0;margin:8px 0 6px}
+.create-sub{font-size:11px;line-height:1.7;color:var(--muted);margin:0 0 16px}
+.create-label{display:block;font-size:10px;letter-spacing:.18em;color:var(--gold);margin:12px 0 6px}
+#cc-name{width:100%;background:#0b0810;border:1px solid rgba(232,198,122,.3);border-radius:6px;padding:10px 12px;color:var(--paper);font-family:var(--serif);font-size:18px;letter-spacing:.1em;outline:none}
+#cc-name:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(232,198,122,.12)}
+.create-genders{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gender-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(255,255,255,.02);text-align:left;transition:.15s}
+.gender-card:hover{border-color:rgba(232,198,122,.3)}
+.gender-card.active{border-color:var(--gold);background:rgba(232,198,122,.09);box-shadow:0 0 20px rgba(232,198,122,.12)}
+.g-icon{font-size:20px;color:var(--gold);line-height:1}
+.gender-card b{font-size:12px;color:var(--paper);font-weight:500;letter-spacing:.05em}
+.gender-card small{font-size:9px;color:var(--muted);line-height:1.5}
+.create-actions{display:flex;align-items:center;gap:16px;margin-top:22px}
+.create-actions .gold-btn{padding:10px 28px}
+.create-hint{font-size:9px;color:#6a625a;margin-top:14px;line-height:1.6}
+
+/* ── 新手教程 ── */
+#tutorial{position:absolute;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);z-index:35;width:min(540px,88vw);pointer-events:none}
+.tut-card{background:linear-gradient(160deg,rgba(20,15,28,.94),rgba(10,8,15,.96));border:1px solid rgba(232,198,122,.42);border-radius:12px;padding:14px 18px 12px;box-shadow:0 18px 60px #000b,inset 0 0 40px #0005;pointer-events:auto;backdrop-filter:blur(8px);animation:tutIn .3s ease-out}
+@keyframes tutIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tut-head{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.2em;color:var(--gold);opacity:.8}
+.tut-title{font-family:var(--serif);font-size:20px;letter-spacing:.12em;color:#f2e3c0;margin:5px 0 3px}
+.tut-text{font-size:12px;line-height:1.7;color:var(--paper)}
+.tut-keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tut-keys kbd{display:inline-flex;min-width:26px;height:26px;padding:0 7px;align-items:center;justify-content:center;border:1px solid rgba(232,198,122,.5);border-bottom-width:2px;border-radius:4px;background:rgba(232,198,122,.08);color:var(--gold);font-family:var(--sans);font-size:11px;letter-spacing:.04em}
+.tut-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
+.tut-dots{display:flex;gap:4px}
+.tut-dots i{width:5px;height:5px;border-radius:50%;background:#4a4038;display:block}
+.tut-dots i.on{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.tut-actions{display:flex;align-items:center;gap:12px}
+.tut-actions .link-btn{font-size:9px;color:var(--muted)}
+.tut-actions .btn{padding:5px 14px}
+body.mobile #tutorial{bottom:auto;top:calc(56px + var(--safe-t));width:min(460px,64vw)}
+body.mobile #create{align-items:center;justify-content:center;padding:8px 12px;background:rgba(8,6,12,.62)}
+body.mobile .create-card{width:min(520px,94vw);max-height:94vh;overflow:auto;padding:16px 18px}
+body.mobile .create-card h2{font-size:24px}
+body.mobile .create-sub{display:none}
+body.mobile .create-hint{display:none}
+body.mobile .create-label{margin:8px 0 4px}
+body.mobile .create-actions{margin-top:12px}
+body.mobile .gender-card{padding:8px}
+body.mobile .gender-card small{display:none}
+body.mobile .tut-card{padding:10px 12px 8px}
+body.mobile .tut-title{font-size:16px}
+body.mobile .tut-text{font-size:11px}
+body.mobile .tut-keys kbd{height:22px;min-width:22px;font-size:10px}
+.tut-target{animation:tutPulse 1.2s infinite!important;box-shadow:0 0 0 0 rgba(232,198,122,.8),0 0 22px rgba(232,198,122,.6)!important;border-color:var(--gold)!important}
+@keyframes tutPulse{0%{box-shadow:0 0 0 0 rgba(232,198,122,.8),0 0 16px rgba(232,198,122,.4)}70%{box-shadow:0 0 0 12px rgba(232,198,122,0),0 0 24px rgba(232,198,122,.5)}100%{box-shadow:0 0 0 0 rgba(232,198,122,0),0 0 16px rgba(232,198,122,.4)}}
+@media (max-height:520px){
+  #create{padding:2vh 4vw}.create-card{width:min(420px,52vw);padding:16px 20px}
+  .create-card h2{font-size:24px}.create-sub{display:none}.create-hint{display:none}
+  .gender-card{padding:8px}.create-actions{margin-top:12px}
+  #tutorial{bottom:calc(8px + var(--safe-b));top:auto;width:min(560px,72vw)}
+  body.mobile #tutorial{top:calc(48px + var(--safe-t));width:min(440px,60vw)}
+}
+
+.settings-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 16px}
+.settings-actions .btn{padding:9px 8px;text-align:center;font-size:11px}
+.settings-actions .btn.gold{background:linear-gradient(180deg,rgba(232,198,122,.28),rgba(184,137,74,.2));border-color:rgba(232,198,122,.7);color:#ffe6b0}
+@media (max-width:820px){.settings-actions{grid-template-columns:1fr 1fr}}
+
+/* ── 账号 ── */
+.account-box{border:1px solid rgba(143,208,255,.22);border-radius:9px;padding:12px 14px;margin:0 0 16px;background:linear-gradient(180deg,rgba(70,140,200,.08),rgba(10,8,16,.2))}
+.acc-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.acc-head h3{margin:0;font-family:var(--serif);font-size:15px;letter-spacing:.12em;color:#8fd0ff;font-weight:500}
+#acc-status{font-size:10px;color:var(--muted)}
+.acc-hint{font-size:10px;line-height:1.7;color:#7a7268;margin:5px 0 9px}
+.acc-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
+.acc-row input{flex:1;min-width:130px;background:#0a1018;border:1px solid rgba(143,208,255,.25);border-radius:5px;padding:7px 9px;color:#d8ecff;font-size:11px;outline:none}
+.acc-row input:focus{border-color:#8fd0ff}
+.acc-row .btn{white-space:nowrap}

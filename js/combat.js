@@ -608,6 +608,7 @@ export class Combat {
         continue;
       }
       if (p.dead) { e.windup = 0; continue; }
+      if (e.def.ai === 'dummy') { e.y = heightAt(e.x, e.z); e.cd = 1; continue; }
       const dx = p.x - e.x, dz = p.z - e.z;
       const d = Math.hypot(dx, dz) || 0.001;
       if (d > 30 && !e.boss) continue;

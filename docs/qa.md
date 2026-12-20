@@ -4,7 +4,7 @@
 
 | 命令 | 结果 |
 |---|---|
-| `node test/all.mjs` | **36/36 通过** |
+| `node test/all.mjs` | **39/39 通过** |
 | `node test/browser.mjs` | **BROWSER OK**（桌面 9 项 + 移动段；console error 0） |
 | `node test/coop.mjs` | **COOP OK**（双标签页 WebRTC 实连，双方 online，远端角色/Boss HP 同步） |
 | `curl -I https://tianyueshuping18.github.io/aetheria-echo/` | **200** |
@@ -33,6 +33,14 @@
 
 ### P0（不影响上线）
 - 无。桌面/移动主要路径均可玩，线上 200，存档刷新不丢。
+
+### 新增验收（v1.1.0）
+- 角色创建：男女两套旅者建模、名字进入存档、NPC 用名字称呼（CDP 实测「陶禾抬头看见你：『林渡，你来了。』」）。
+- 新手教程：桌面/手机自动识别，11 步；移动步实测自动进入「视角」；可跳过。
+- 设置：继续游戏 / 重置进度 / 新手教学 / 重新创建角色。
+- 本地账号：创建→改名/改资源→刷新→登录→存档恢复（CDP 实测 8888 原石与名字恢复）。
+- Google 登录：代码完成（GIS + Drive appDataFolder），无 Client ID，未做实连验证。
+- Service Worker：仅 https 注册；待线上验证离线缓存。
 
 ### P1（建议下一轮）
 1. **真机帧率未实测**：本机无 GPU，只有 SwiftShader；draw call 101–110、三角 46k–75k 达标，但“中端手机 ≥40fps”需在真机复核。
@@ -76,4 +84,9 @@ node test/coop.mjs
 | `shots/12-coop.png` | 双人联机 |
 | `shots/13-2d-view.png` | 2D 战术视图 |
 | `shots/14-menu-leaderboard.png` | 菜单 / 本地排行榜 / 存档 |
-| `shots/15-online.png` | 线上 v1.0.3 实机截图 |
+| `shots/15-online.png` | 线上实机截图 |
+| `shots/16-create-female.png` | 角色创建 · 女旅者 |
+| `shots/17-create-male.png` | 角色创建 · 男旅者 |
+| `shots/18-tutorial.png` | 桌面新手教程 |
+| `shots/19-tutorial-mobile.png` | 手机新手教程 |
+| `shots/20-settings-account.png` | 设置 / 账号 / 云存档 |

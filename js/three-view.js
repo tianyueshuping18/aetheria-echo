@@ -30,48 +30,56 @@ function rrect(g, x, y, w, h, r) {
 }
 
 function faceTexture(def) {
+  const male = def.gender === 'male';
   const c = document.createElement('canvas');
   c.width = 512; c.height = 160;
   const g = c.getContext('2d');
   g.clearRect(0, 0, 512, 160);
   const eye = def.eye || '#ffb08a';
   const line = '#2a1e22';
+  const skin = def.skin || '#f3d3bd';
+  const bg = g.createLinearGradient(0, 0, 0, 160);
+  bg.addColorStop(0, skin); bg.addColorStop(1, new THREE.Color(skin).multiplyScalar(0.92).getStyle());
+  g.save();
+  g.beginPath(); g.ellipse(256, 80, 252, 78, 0, 0, TAU); g.clip();
+  g.fillStyle = bg; g.fillRect(0, 0, 512, 160);
   // 眼白
   for (const cx of [150, 362]) {
     g.fillStyle = '#fff8f2';
-    g.beginPath(); g.ellipse(cx, 86, 56, 31, 0, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(cx, 86, 68, 36, 0, 0, TAU); g.fill();
     // 虹膜
     const grd = g.createLinearGradient(cx, 52, cx, 118);
     grd.addColorStop(0, eye); grd.addColorStop(1, '#5a3a4a');
     g.fillStyle = grd;
-    g.beginPath(); g.ellipse(cx, 88, 28, 25, 0, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(cx, 88, 33, 29, 0, 0, TAU); g.fill();
     g.fillStyle = '#1a1018';
-    g.beginPath(); g.ellipse(cx, 88, 12, 18, 0, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(cx, 88, 14, 21, 0, 0, TAU); g.fill();
     g.fillStyle = 'rgba(255,255,255,.92)';
     g.beginPath(); g.ellipse(cx - 12, 76, 8, 10, -0.4, 0, TAU); g.fill();
     g.beginPath(); g.ellipse(cx + 11, 102, 5, 6, 0.3, 0, TAU); g.fill();
     // 上眼线
     g.strokeStyle = line; g.lineWidth = 7; g.lineCap = 'round';
-    g.beginPath(); g.ellipse(cx, 86, 56, 31, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    g.beginPath(); g.ellipse(cx, 86, 68, 36, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
     // 下眼线
     g.lineWidth = 3;
-    g.beginPath(); g.ellipse(cx, 89, 52, 28, 0, Math.PI * 0.16, Math.PI * 0.84); g.stroke();
+    g.beginPath(); g.ellipse(cx, 89, 63, 32, 0, Math.PI * 0.16, Math.PI * 0.84); g.stroke();
     // 眉
-    g.strokeStyle = '#4a3038'; g.lineWidth = 5;
-    g.beginPath(); g.moveTo(cx - 44, 38); g.quadraticCurveTo(cx, 24, cx + 42, 36); g.stroke();
+    g.strokeStyle = male ? '#3a2a24' : '#4a3038'; g.lineWidth = male ? 7 : 5;
+    g.beginPath(); if (male) { g.moveTo(cx - 46, 40); g.quadraticCurveTo(cx, 30, cx + 44, 40); } else { g.moveTo(cx - 44, 38); g.quadraticCurveTo(cx, 24, cx + 42, 36); } g.stroke();
   }
   // 鼻
   g.strokeStyle = 'rgba(120,80,80,.55)'; g.lineWidth = 3;
   g.beginPath(); g.moveTo(256, 104); g.lineTo(250, 114); g.stroke();
   // 嘴
-  g.strokeStyle = '#9a5a62'; g.lineWidth = 4;
-  g.beginPath(); g.moveTo(232, 134); g.quadraticCurveTo(256, 142, 280, 134); g.stroke();
-  // 腮红
+  g.strokeStyle = male ? '#8a4a4a' : '#9a5a62'; g.lineWidth = male ? 5 : 4;
+  g.beginPath(); g.moveTo(232, 134); g.quadraticCurveTo(256, male ? 138 : 142, 280, 134); g.stroke();
+  // 腮红（男性更淡）
   for (const cx of [100, 412]) {
     const rg = g.createRadialGradient(cx, 118, 2, cx, 118, 36);
-    rg.addColorStop(0, 'rgba(255,140,140,.32)'); rg.addColorStop(1, 'rgba(255,140,140,0)');
+    rg.addColorStop(0, male ? 'rgba(255,140,140,.08)' : 'rgba(255,140,140,.32)'); rg.addColorStop(1, 'rgba(255,140,140,0)');
     g.fillStyle = rg; g.fillRect(cx - 40, 80, 80, 76);
   }
+  g.restore();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 2;
@@ -119,6 +127,12 @@ function outlineColor(hex) {
 
 export class CharacterRig {
   constructor(def, shared, opts = {}) {
+    this.gender = def.gender === 'male' ? 'male' : 'female';
+    if (def.id === 'traveler') {
+      def = this.gender === 'male'
+        ? { ...def, color: '#3a4560', accent: '#e8c67a', hair: '#2a2420', skin: '#efcfb8' }
+        : { ...def, color: '#45405e', accent: '#8fd8ff', hair: '#3a2e28', skin: '#f3d3bd' };
+    }
     this.def = def;
     this.shared = shared;
     this.root = new THREE.Group();
@@ -132,7 +146,7 @@ export class CharacterRig {
     this.weaponType = def.weapon;
     this.glider = null;
     this.build();
-    this.root.scale.setScalar(opts.scale || 1);
+    this.root.scale.setScalar((opts.scale || 1) * (this.gender === 'male' ? 1.035 : 1));
   }
 
   makeMat(color, opts = {}) {
@@ -189,6 +203,7 @@ export class CharacterRig {
 
   build() {
     const d = this.def;
+    const male = this.gender === 'male';
     const skin = d.skin || '#f3d3bd';
     const hair = d.hair || '#2a2028';
     const cloth = d.color || '#2a2028';
@@ -197,36 +212,45 @@ export class CharacterRig {
     const metal = '#c8c2b8';
 
     this.hips = new THREE.Group(); this.hips.position.y = 0.9; this.body.add(this.hips);
-    this.add(new THREE.CylinderGeometry(0.15, 0.17, 0.18, 8), dark, this.hips, [0, 0, 0], { outline: false });
+    this.add(new THREE.CylinderGeometry(male ? 0.165 : 0.15, male ? 0.185 : 0.17, 0.18, 8), dark, this.hips, [0, 0, 0], { outline: false });
     this.spine = new THREE.Group(); this.spine.position.y = 0.08; this.hips.add(this.spine);
-    this.add(new THREE.CylinderGeometry(0.175, 0.14, 0.30, 8), cloth, this.spine, [0, 0.13, 0]);
+    this.add(new THREE.CylinderGeometry(male ? 0.195 : 0.175, male ? 0.155 : 0.14, 0.30, 8), cloth, this.spine, [0, 0.13, 0]);
     this.chest = new THREE.Group(); this.chest.position.y = 0.15; this.spine.add(this.chest);
     // 领口 / 腰带
     this.add(new THREE.CylinderGeometry(0.11, 0.15, 0.08, 8), accent, this.chest, [0, 0.29, 0], { outline: false });
     this.add(new THREE.CylinderGeometry(0.14, 0.14, 0.045, 8), accent, this.spine, [0, -0.02, 0], { outline: false });
-    const coat = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16, 0.23, 0.30, 8, 1, true),
-      this.makeMat(new THREE.Color(accent).multiplyScalar(0.42), { side: THREE.DoubleSide }),
-    );
-    coat.position.y = -0.10; coat.castShadow = true; this.hips.add(coat); this.parts.push(coat);
-    const hem = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.012, 4, 20), this.makeMat(accent));
-    hem.rotation.x = Math.PI / 2; hem.position.y = -0.245; this.hips.add(hem); this.parts.push(hem);
+    if (d.id === 'traveler') {
+      const em = new THREE.Mesh(new THREE.OctahedronGeometry(0.035, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(accent) }));
+      em.position.set(0, 0.20, 0.155); this.chest.add(em); this.parts.push(em);
+    }
+    if (!male) {
+      const coat = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.23, 0.30, 8, 1, true),
+        this.makeMat(new THREE.Color(accent).multiplyScalar(0.42), { side: THREE.DoubleSide }),
+      );
+      coat.position.y = -0.10; coat.castShadow = true; this.hips.add(coat); this.parts.push(coat);
+      const hem = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.012, 4, 20), this.makeMat(accent));
+      hem.rotation.x = Math.PI / 2; hem.position.y = -0.245; this.hips.add(hem); this.parts.push(hem);
+    } else {
+      const flap = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.28, 0.035), this.makeMat(new THREE.Color(accent).multiplyScalar(0.45)));
+      flap.position.set(0, -0.14, -0.15); flap.rotation.x = 0.18; flap.castShadow = true; this.hips.add(flap); this.parts.push(flap);
+    }
 
     // 手臂
     const arm = (side) => {
       const sx = side === 'L' ? -1 : 1;
-      const sh = new THREE.Group(); sh.position.set(0.175 * sx, 0.23, 0); this.chest.add(sh);
-      this.add(new THREE.CylinderGeometry(0.056, 0.048, 0.26, 6), side === 'R' ? cloth : cloth, sh, [0, -0.13, 0]);
+      const sh = new THREE.Group(); sh.position.set((male ? 0.195 : 0.175) * sx, 0.23, 0); this.chest.add(sh);
+      this.add(new THREE.CylinderGeometry(male ? 0.062 : 0.056, male ? 0.053 : 0.048, 0.26, 6), cloth, sh, [0, -0.13, 0]);
       const el = new THREE.Group(); el.position.y = -0.26; sh.add(el);
       this.add(new THREE.CylinderGeometry(0.048, 0.039, 0.24, 6), skin, el, [0, -0.12, 0]);
       const hand = new THREE.Group(); hand.position.y = -0.24; el.add(hand);
-      this.add(new THREE.SphereGeometry(0.045, 8, 6), skin, hand, [0, -0.01, 0], { outline: false });
+      this.add(new THREE.SphereGeometry(0.05, 8, 6), new THREE.Color(accent).multiplyScalar(0.5), hand, [0, -0.01, 0], { outline: false });
       return { sh, el, hand };
     };
     this.armL = arm('L'); this.armR = arm('R');
     this.armL.sh.rotation.z = 0.10; this.armR.sh.rotation.z = -0.10;
     for (const ss of [this.armL.sh, this.armR.sh]) {
-      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), this.makeMat(new THREE.Color(accent).multiplyScalar(0.8)));
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(male ? 0.09 : 0.072, 10, 8), this.makeMat(new THREE.Color(accent).multiplyScalar(0.8)));
       pad.scale.set(1, 0.55, 1); pad.position.y = 0.01; pad.castShadow = true; ss.add(pad); this.parts.push(pad);
     }
 
@@ -234,11 +258,12 @@ export class CharacterRig {
     const leg = (side) => {
       const sx = side === 'L' ? -1 : 1;
       const hip = new THREE.Group(); hip.position.set(0.085 * sx, -0.01, 0); this.hips.add(hip);
-      this.add(new THREE.CylinderGeometry(0.075, 0.062, 0.42, 6), dark, hip, [0, -0.21, 0]);
+      this.add(new THREE.CylinderGeometry(male ? 0.082 : 0.075, male ? 0.068 : 0.062, 0.42, 6), dark, hip, [0, -0.21, 0]);
       const knee = new THREE.Group(); knee.position.y = -0.42; hip.add(knee);
-      this.add(new THREE.CylinderGeometry(0.06, 0.05, 0.38, 6), cloth, knee, [0, -0.19, 0]);
+      this.add(new THREE.CylinderGeometry(male ? 0.066 : 0.06, male ? 0.055 : 0.05, 0.38, 6), cloth, knee, [0, -0.19, 0]);
       const foot = new THREE.Group(); foot.position.y = -0.38; knee.add(foot);
       this.add(new THREE.BoxGeometry(0.09, 0.07, 0.17), dark, foot, [0, -0.02, 0.04], { outline: false });
+      this.add(new THREE.CylinderGeometry(0.062, 0.062, 0.045, 6), accent, knee, [0, -0.34, 0], { outline: false });
       return { hip, knee, foot };
     };
     this.legL = leg('L'); this.legR = leg('R');
@@ -249,25 +274,30 @@ export class CharacterRig {
     this.head = new THREE.Group(); this.head.position.y = 0.12; this.neck.add(this.head);
     this.add(new THREE.SphereGeometry(0.13, 20, 16), skin, this.head, [0, 0, 0]);
     // 发
-    const hairCap = this.add(new THREE.SphereGeometry(0.142, 18, 12, 0, TAU, 0, 1.95), hair, this.head, [0, 0.015, -0.004], { outline: false });
+    const hairCap = this.add(new THREE.SphereGeometry(0.142, 18, 12, 0, TAU, 0, male ? 2.15 : 1.95), hair, this.head, [0, 0.015, -0.004], { outline: false });
     hairCap.scale.set(1, 0.96, 1.02);
     for (let i = 0; i < 3; i++) {
       const tuft = this.add(new THREE.SphereGeometry(0.055, 8, 6), hair, this.head, [-0.075 + i * 0.075, 0.075, 0.104], { outline: false });
-      tuft.scale.set(1.25, 0.55, 0.55);
+      tuft.scale.set(male ? 1.05 : 1.25, male ? 0.42 : 0.55, 0.55);
       tuft.rotation.z = i === 0 ? 0.25 : i === 2 ? -0.25 : 0;
+    }
+    if (male) {
+      const back = this.add(new THREE.SphereGeometry(0.13, 10, 8), hair, this.head, [0, 0.01, -0.025], { outline: false });
+      back.scale.set(1.02, 0.8, 0.9);
     }
     // 侧发
     this.add(new THREE.CapsuleGeometry(0.026, 0.16, 3, 6), hair, this.head, [-0.115, -0.055, 0.01], { rot: [0, 0, 0.1], outline: false });
     this.add(new THREE.CapsuleGeometry(0.026, 0.16, 3, 6), hair, this.head, [0.115, -0.055, 0.01], { rot: [0, 0, -0.1], outline: false });
     // 马尾
     this.tail = new THREE.Group(); this.tail.position.set(0, 0.06, -0.11); this.head.add(this.tail);
+    this.tail.visible = !male;
     for (let i = 0; i < 3; i++) {
       this.add(new THREE.CapsuleGeometry(0.042 - i * 0.008, 0.16, 3, 6), hair, this.tail, [0, -0.08 - i * 0.14, -0.03 - i * 0.045], { rot: [0.25, 0, 0], outline: false });
     }
     // 脸
     const faceMat = new THREE.MeshBasicMaterial({ map: faceTexture(d), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.075), faceMat);
-    face.position.set(0, 0.002, 0.133);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.095), faceMat);
+    face.position.set(0, 0.002, 0.149);
     this.head.add(face);
     this.face = face;
 
@@ -627,6 +657,15 @@ export class ThreeView {
     this.viewW = w; this.viewH = h;
   }
 
+  setPreviewLight(on, x = 0, z = 6) {
+    if (!this.previewLight) {
+      this.previewLight = new THREE.PointLight(0xffe6c0, 2.4, 10, 1.6);
+      this.scene.add(this.previewLight);
+    }
+    this.previewLight.visible = !!on;
+    this.previewLight.position.set(x + 0.9, 2.6, z - 2.2);
+  }
+
   setQuality(q) {
     this.quality = q;
     this.renderer.shadowMap.enabled = q !== 'low';
@@ -650,6 +689,19 @@ export class ThreeView {
     for (const [k, r] of this.rigs) r.root.visible = k === id || k.startsWith('remote_');
     this.activeRig = rig;
     this.activeId = id;
+  }
+
+  rebuildChar(id) {
+    const rig = this.rigs.get(id);
+    if (rig) {
+      this.scene.remove(rig.root);
+      rig.dispose();
+      this.rigs.delete(id);
+    }
+    if (this.activeId === id) {
+      const def = CHAR_BY_ID[id];
+      if (def) this.setActiveChar(def, id);
+    }
   }
 
   setRemoteChar(def, charId) {

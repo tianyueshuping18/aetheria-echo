@@ -11,6 +11,7 @@ import { createCombat } from './combat.js';
 import { audio } from './audio.js';
 import { UI } from './ui.js';
 import { net } from './net.js';
+import { account } from './account.js';
 import { bus, clamp } from './util.js';
 
 const $ = id => document.getElementById(id);
@@ -19,6 +20,12 @@ class Game {
   constructor() {
     this.bus = bus;
     globalThis.__AE_BUS__ = bus;
+    this.applyProfileDef();
+    account.init();
+    this.creating = false;
+    this.creatingFromGame = false;
+    this.previewGender = state.player.gender || 'female';
+    this.tutorial = { active: false, step: 0, actions: {}, look: 0, delay: 0 };
     this.started = false;
     this.viewMode = state.settings.view === '2d' ? '2d' : '3d';
     this.spawned = new Set();
@@ -73,13 +80,16 @@ class Game {
     audio.init(); audio.resume();
     audio.music('explore');
     ensureQuest();
+    this.applyProfileDef();
+    if (!state.party.includes('traveler')) { state.party[0] = 'traveler'; state.active = 0; }
+    this.combat.godMode = false;
     let ch = clamp(state.quests.chapter || 1, 1, 4);
     const c = CHAPTER_BY_ID[ch];
     if (ch > 1 && c) this.combat.setPos(c.waypoint.x, c.waypoint.z + 2);
     else this.combat.setPos(0, 6);
     this.view.setActiveChar(CHAR_BY_ID[activeCharId()], activeCharId());
     this.enterChapter(ch, true);
-    if (!this.spawned.has('starter1')) {
+    if (state.tutorial.done && !this.tutorial.active && !this.spawned.has('starter1')) {
       this.spawned.add('starter1');
       this.combat.spawnEnemy('anemo_slime', -6, 0, { chapter: 1 });
       this.combat.spawnEnemy('anemo_slime', -8, 5, { chapter: 1 });
@@ -87,10 +97,14 @@ class Game {
       this.combat.spawnEnemy('raider', 12, 2, { chapter: 1 });
     }
     save();
+    setTimeout(() => { if (state.player.created && !state.tutorial.done && !this.tutorial.active) this.startTutorial(); }, 320);
   }
 
   toTitle() {
     this.started = false;
+    this.tutorial.active = false;
+    this.ui.endTutorial();
+    this.combat.godMode = false;
     net.close();
     this.view.removeRemote();
     this.ui.showTitle();
@@ -204,14 +218,15 @@ class Game {
     document.addEventListener('mousemove', e => {
       if (document.pointerLockElement === canvas && this.started) {
         this.view.cameraRig.look(e.movementX, e.movementY);
+        if (this.tutorial.active) this.tutorial.look += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0);
       }
     });
     canvas.addEventListener('wheel', e => { e.preventDefault(); this.view.cameraRig.zoom(e.deltaY); }, { passive: false });
     document.addEventListener('pointerlockchange', () => {
       document.body.classList.toggle('locked', !!document.pointerLockElement);
     });
-    window.addEventListener('beforeunload', () => save());
-    document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+    window.addEventListener('beforeunload', () => { save(); account.saveCurrent(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); account.saveCurrent(); } });
   }
 
   buildInput(dt) {
@@ -222,7 +237,7 @@ class Game {
     const yaw = this.view.cameraRig.yaw;
     const wx = Math.sin(yaw) * fwd + Math.cos(yaw) * side;
     const wz = Math.cos(yaw) * fwd - Math.sin(yaw) * side;
-    if (m.lookX || m.lookY) { this.view.cameraRig.look(m.lookX, m.lookY); m.lookX = 0; m.lookY = 0; }
+    if (m.lookX || m.lookY) { if (this.tutorial.active) this.tutorial.look += Math.abs(m.lookX) + Math.abs(m.lookY); this.view.cameraRig.look(m.lookX, m.lookY); m.lookX = 0; m.lookY = 0; }
     if (m.zoom) { this.view.cameraRig.zoom(m.zoom * 40); m.zoom = 0; }
     this.view.cameraRig.sens = state.settings.sensitivity || 1;
     const shiftHeld = this.shift.down && now - this.shift.at > 180;
@@ -253,8 +268,217 @@ class Game {
     m.jump = false; m.interact = false; m.lockOn = false; m.aim = null;
   }
 
+
+  // ── 档案 / 创建 / 教程 ─────────────────────────────────
+  applyProfileDef() {
+    const t = CHAR_BY_ID.traveler;
+    if (!t) return;
+    t.gender = state.player.gender === 'male' ? 'male' : 'female';
+    t.name = state.player.name || '旅者';
+  }
+
+  openCreate() {
+    this.creating = true;
+    this.creatingFromGame = this.started;
+    this.previewGender = state.player.gender || 'female';
+    this.applyProfileDef();
+    this.ui.showCreate();
+    this.ui.el.panel.classList.add('hidden');
+    this.panelOpen = false;
+    if (this.started) {
+      this.previewSavedChar = activeCharId();
+      const p = this.combat.player;
+      this.view.setActiveChar(CHAR_BY_ID.traveler, 'traveler');
+      if (this.view.activeRig) this.view.activeRig.root.position.set(p.x, p.y, p.z);
+    } else {
+      this.combat.setPos(0, 6);
+      this.view.setActiveChar(CHAR_BY_ID.traveler, 'traveler');
+      if (this.view.activeRig) this.view.activeRig.root.position.set(0, 2.4, 6);
+    }
+    this.view.cameraRig.yaw = 0;
+    this.view.cameraRig.pitch = 0.04;
+    this.view.cameraRig.dist = 3.1;
+    this.view.setPreviewLight(true, this.combat.player.x, this.combat.player.z);
+    this.view.cameraRig.lookT = 999;
+  }
+
+  closeCreate() {
+    this.creating = false;
+    this.view.setPreviewLight(false);
+    this.ui.hideCreate();
+    this.view.setPreviewLight(false);
+    if (this.creatingFromGame) {
+      this.creatingFromGame = false;
+      this.ui.el.hud.classList.remove('hidden');
+      this.ui.el.mobile.classList.toggle('hidden', !this.ui.isMobile);
+      this.view.setActiveChar(CHAR_BY_ID[activeCharId()], activeCharId());
+      this.view.cameraRig.dist = 5.6;
+    } else {
+      this.ui.showTitle();
+    }
+  }
+
+  setPreviewGender(g) {
+    state.player.gender = g === 'male' ? 'male' : 'female';
+    this.previewGender = state.player.gender;
+    this.applyProfileDef();
+    this.view.rebuildChar('traveler');
+    this.view.setActiveChar(CHAR_BY_ID.traveler, 'traveler');
+    const p = this.started ? this.combat.player : { x: 0, y: 2.4, z: 6 };
+    if (this.view.activeRig) this.view.activeRig.root.position.set(p.x, p.y, p.z);
+    this.view.cameraRig.yaw = 0;
+    this.view.cameraRig.dist = 3.1;
+  }
+
+  confirmCreate(name, gender) {
+    state.player.name = String(name || '旅者').trim().slice(0, 12) || '旅者';
+    state.player.gender = gender === 'male' ? 'male' : 'female';
+    state.player.created = true;
+    this.applyProfileDef();
+    state.chars.traveler.owned = true;
+    if (!this.creatingFromGame) {
+      if (!state.party.includes('traveler')) state.party[0] = 'traveler';
+      state.active = state.party.indexOf('traveler') >= 0 ? state.party.indexOf('traveler') : 0;
+    }
+    save();
+    this.view.rebuildChar('traveler');
+    this.creating = false;
+    this.ui.hideCreate();
+    this.view.setPreviewLight(false);
+    if (this.creatingFromGame) {
+      this.creatingFromGame = false;
+      this.ui.el.hud.classList.remove('hidden');
+      this.view.setActiveChar(CHAR_BY_ID[activeCharId()], activeCharId());
+      this.view.cameraRig.dist = 5.6;
+      this.ui.toast(`已更新：${state.player.name}`, 'ok');
+      return;
+    }
+    this.ui.hideTitle();
+    this.start('new');
+    setTimeout(() => { if (!state.tutorial.done) this.startTutorial(); }, 260);
+  }
+
+  tutorialSteps() {
+    const mobile = this.ui.isMobile;
+    if (mobile) return [
+      { id: 'move', title: '移动', text: '左半屏按下出现摇杆，向前推走向木桩。', keys: ['左摇杆'], target: '#joy-zone' },
+      { id: 'camera', title: '视角', text: '右半屏拖动转视角，双指可以缩放。', keys: ['右半屏拖动'], target: '#look-zone' },
+      { id: 'attack', title: '普攻', text: '点右下「攻」打木桩，连点打出三段。', keys: ['攻'], target: '#btn-attack' },
+      { id: 'heavy', title: '重击', text: '按住「攻」0.35 秒，松手打出重击。', keys: ['长按攻'], target: '#btn-attack' },
+      { id: 'skill', title: '元素战技', text: '点「E」释放元素战技；按住拖动可以瞄准。', keys: ['E'], target: '#btn-skill' },
+      { id: 'burst', title: '元素爆发', text: '点「Q」释放元素爆发（能量已充满）。', keys: ['Q'], target: '#btn-burst' },
+      { id: 'dodge', title: '闪避', text: '点「闪」闪避，0.35 秒无敌。', keys: ['闪'], target: '#btn-dodge' },
+      { id: 'jump', title: '跳跃 / 风之翼', text: '点「跳」跳跃，空中再点一次展开风之翼。', keys: ['跳'], target: '#btn-jump' },
+      { id: 'switch', title: '切换角色', text: '点击底部队伍头像切换角色。', keys: ['队伍头像'], target: '#party' },
+      { id: 'map', title: '地图', text: '点右上「图」打开地图；再点一次关闭。', keys: ['图'], target: '.m-icon[data-panel="map"]' },
+      { id: 'finish', title: '出发', text: '教程完成。跟着左上任务提示，去点亮第一座方碑。', keys: [] },
+    ];
+    return [
+      { id: 'move', title: '移动', text: '按住 W A S D 走向训练木桩。', keys: ['W', 'A', 'S', 'D'] },
+      { id: 'camera', title: '视角', text: '移动鼠标转动视角；点击画面可以锁定指针，Esc 释放。', keys: ['鼠标'] },
+      { id: 'attack', title: '普攻', text: '用左键攻击木桩；连续点击打出三段。', keys: ['左键'] },
+      { id: 'heavy', title: '重击', text: '按住左键 0.35 秒，松手打出重击。', keys: ['长按左键'] },
+      { id: 'skill', title: '元素战技', text: '按 E 释放元素战技。', keys: ['E'] },
+      { id: 'burst', title: '元素爆发', text: '按 Q 释放元素爆发（能量已充满）。', keys: ['Q'] },
+      { id: 'dodge', title: '闪避', text: '按一下 Shift 闪避，0.35 秒无敌；按住 Shift 疾跑。', keys: ['Shift'] },
+      { id: 'jump', title: '跳跃 / 风之翼', text: '按空格跳跃，空中再按一次展开风之翼。', keys: ['空格'] },
+      { id: 'switch', title: '切换角色', text: '按 1–4 切换队伍角色。', keys: ['1', '2', '3', '4'] },
+      { id: 'map', title: '地图', text: '按 M 打开地图；M 或 Esc 关闭。', keys: ['M'] },
+      { id: 'finish', title: '出发', text: '教程完成。跟着左上任务提示，去点亮第一座方碑。', keys: [] },
+    ];
+  }
+
+  startTutorial() {
+    if (this.tutorial.active) return;
+    if (!state.player.created) { this.openCreate(); this.ui.toast('先创建你的回响者', 'warn'); return; }
+    if (!this.started) {
+      this.ui.hideTitle();
+      this.start('continue');
+    }
+    this.creating = false;
+    this.ui.hideCreate();
+    this.ui.hideTitle();
+    const device = this.ui.isMobile ? 'mobile' : 'desktop';
+    this.currentChapter = 1;
+    this.world.setChapter(1);
+    this.combat.setChapter(1);
+    this.combat.enemies = [];
+    this.combat.godMode = true;
+    this.combat.setPos(0, 6);
+    this.combat.player.rot = Math.PI;
+    this.combat.player.energy = this.combat.player.energyMax;
+    const dummy = this.combat.spawnEnemy('training_dummy', 0, 2.8, { chapter: 1 });
+    if (dummy) { dummy.hp = 999999; dummy.maxHP = 999999; dummy.guard = 1; dummy.awake = true; }
+    this.tutorial = {
+      active: true, step: 0, device, actions: {}, look: 0, delay: 0,
+      startX: 0, startZ: 6, startActive: state.active,
+    };
+    state.tutorial.done = false;
+    this.view.cameraRig.yaw = Math.PI;
+    this.view.cameraRig.pitch = 0.22;
+    this.view.cameraRig.dist = 5.2;
+    this.view.setPreviewLight(false);
+    this.ui.startTutorial(this.tutorialSteps(), device);
+    this.ui.toast('教程中不会倒下 · 可以随时跳过', '');
+    save();
+  }
+
+  tutorialTick(dt) {
+    const tut = this.tutorial;
+    if (!tut.active) return;
+    const steps = this.tutorialSteps();
+    const s = steps[tut.step];
+    if (!s) return;
+    const p = this.combat.player;
+    let ok = false;
+    if (s.id === 'move') ok = Math.hypot(p.x - tut.startX, p.z - tut.startZ) > 1.4;
+    else if (s.id === 'camera') ok = tut.look > 140;
+    else if (s.id === 'attack') ok = !!tut.actions.attack;
+    else if (s.id === 'heavy') ok = !!tut.actions.heavy;
+    else if (s.id === 'skill') ok = !!tut.actions.skill;
+    else if (s.id === 'burst') ok = !!tut.actions.burst;
+    else if (s.id === 'dodge') ok = !!tut.actions.dodge || p.iframe > 0.2;
+    else if (s.id === 'jump') ok = !!tut.actions.jump || !p.grounded;
+    else if (s.id === 'switch') ok = state.active !== tut.startActive || !!tut.actions.switch;
+    else if (s.id === 'interact') ok = !!tut.actions.interact;
+    else if (s.id === 'map') ok = this.ui.panelOpen && this.ui.panelName === 'map';
+    if (ok) this.tutorialNext();
+    else tut.delay = 0;
+  }
+
+  tutorialNext() {
+    if (!this.tutorial.active) return;
+    const steps = this.tutorialSteps();
+    if (this.tutorial.step >= steps.length - 1) { this.finishTutorial(false); return; }
+    if (steps[this.tutorial.step].id === 'map') this.ui.closePanel();
+    this.tutorial.step += 1;
+    this.tutorial.delay = 0;
+    this.ui.setTutorialStep(this.tutorial.step);
+    this.ui.toast('好，下一步', '');
+  }
+
+  finishTutorial(skipped = false) {
+    if (!this.tutorial.active) return;
+    this.tutorial.active = false;
+    state.tutorial.done = true;
+    this.combat.godMode = false;
+    this.combat.enemies = this.combat.enemies.filter(e => e.defId !== 'training_dummy');
+    this.ui.endTutorial();
+    this.view.cameraRig.dist = 5.6;
+    if (!this.spawned.has('starter1')) {
+      this.spawned.add('starter1');
+      this.combat.spawnEnemy('anemo_slime', -6, 0, { chapter: 1 });
+      this.combat.spawnEnemy('anemo_slime', -8, 5, { chapter: 1 });
+      this.combat.spawnEnemy('dendro_slime', 8, 10, { chapter: 1 });
+      this.combat.spawnEnemy('raider', 12, 2, { chapter: 1 });
+    }
+    save();
+    this.ui.toast(skipped ? '已跳过教程 · 按 M 看地图，跟着任务走' : '教程完成 · 回响者，出发吧', 'ok');
+  }
+
   // ── 交互 / 任务 ────────────────────────────────────────
   doInteract() {
+    if (this.tutorial.active) this.tutorial.actions.interact = true;
     const it = this.interactable;
     if (!it) return;
     const ch = it.chapter || this.world.chapter || 1;
@@ -294,6 +518,8 @@ class Game {
     const st = questStep(q);
     const isTarget = q && st && st.type === 'talk' && st.target === npc.id && q.chapter === ch;
     const dlgSet = DIALOGUES[`c${ch}`];
+    const pname = state.player.name || '旅者';
+    const greet = { who: npc.id, text: npc.id === 'guide' ? `墨把风帽往后推了推：「${pname}，你来了。风把你的名字带回来了。」` : `${npc.name}抬头看见你：「${pname}，你来了。」` };
     let lines = (npc.lines || []).slice(0, 2).map(t => ({ who: npc.id, text: t }));
     if (npc.id === 'guide') {
       lines = dlgSet?.intro || [{ who: 'guide', text: '风把路吹开了。往西南走，先去界桩。' }];
@@ -301,6 +527,7 @@ class Game {
       const q2 = q.act === 1 ? dlgSet?.intro : q.act === 2 ? dlgSet?.midway : q.act === 3 ? dlgSet?.midway : dlgSet?.boss;
       if (q2 && q2.length) lines = q2;
     }
+    lines = [greet, ...lines];
     this.ui.showDialog(lines, () => {
       if (isTarget) {
         questEvent('talk', npc.id, ch, 1);
@@ -366,7 +593,7 @@ class Game {
       this.autoQuality(dt);
     }
     if (this.ui.portrait) { this.clearEdges(); return; }
-    if (!this.started) {
+    if (!this.started && !this.creating) {
       this.view.cameraRig.yaw += dt * 0.045;
       this.view.update(dt, this.lastSnap, { moving: 0 });
       if (this.viewMode === '3d') this.view.render();
@@ -374,14 +601,31 @@ class Game {
       this.clearEdges();
       return;
     }
-    if (!this.ui.isModal()) {
+    if (!this.creating && !this.ui.isModal()) {
       const input = this.buildInput(dt);
-      this.lastInput = input; this.updates = (this.updates || 0) + 1;
+      this.lastInput = input;
+      if (this.tutorial.active) {
+        const a = this.tutorial.actions;
+        if (input.attack) a.attack = true;
+        if (input.jump) a.jump = true;
+        if (input.dodge) a.dodge = true;
+        if (input.skill) a.skill = true;
+        if (input.burst) a.burst = true;
+        if (input.switch != null) a.switch = true;
+      } this.updates = (this.updates || 0) + 1;
       const steps = Math.min(12, Math.max(1, Math.ceil(raw / 0.034)));
       const sdt = Math.min(0.4, raw) / steps;
       const still = { moveX: input.moveX, moveZ: input.moveZ, sprint: input.sprint, heavyHeld: input.heavyHeld, autoAim: true };
       for (let si = 0; si < steps; si++) {
         this.combat.update(sdt, si === 0 ? input : still);
+      }
+      if (this.tutorial.active) {
+        const p = this.combat.player, a = this.tutorial.actions;
+        if (p.attackKind === 'heavy' && p.attackT > 0) a.heavy = true;
+        if (p.skillCd > 0) a.skill = true;
+        if (p.burstT > 0) a.burst = true;
+        if (p.iframe > 0) a.dodge = true;
+        if (!p.grounded) a.jump = true;
       }
       this.updateInteraction();
       this.updateQuestGoto();
@@ -391,7 +635,7 @@ class Game {
       if (this.currentChapter) this.checkBoss();
       this.clearEdges();
       this.saveAcc += dt;
-      if (this.saveAcc > 12) { this.saveAcc = 0; save(); }
+      if (this.saveAcc > 12) { this.saveAcc = 0; save(); account.saveCurrent(); }
       this.musicAcc += dt;
       if (this.musicAcc > 2) {
         this.musicAcc = 0;
@@ -403,6 +647,7 @@ class Game {
     } else {
       this.clearEdges();
     }
+    this.tutorialTick(dt);
     this.lastSnap = this.combat.snapshot();
     this.ui.update(this.lastSnap, dt);
     this.view.update(dt, this.lastSnap, { moving: this.combat.player.moving, moveForward: 1 });
@@ -571,7 +816,7 @@ class Game {
     };
     const AE = {
       game, view: this.view, world: this.world, combat: this.combat, ui: this.ui,
-      net, audio, bus, debug,
+      net, audio, account, bus, debug,
       get state() { return state; },
     };
     window.AE = AE;
@@ -580,3 +825,6 @@ class Game {
 
 const game = new Game();
 window.__AE_GAME__ = game;
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}

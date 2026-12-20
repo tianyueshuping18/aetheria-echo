@@ -7,6 +7,8 @@
 <meta name="x5-orientation" content="landscape">
 <meta name="full-screen" content="yes">
 <meta name="theme-color" content="#0e0a16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Aetheria Echo · 余响之环：一个可以直接在浏览器里玩的 3D 动作 RPG。">
 <title>Aetheria Echo · 余响之环</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -127,9 +129,11 @@
         <button id="btn-continue" class="ghost-btn">继续</button>
       </div>
       <div class="title-meta">
-        <span id="title-version">v1.0.3</span>
+        <span id="title-version">v1.1.0</span>
         <span>·</span>
         <span>单机 / 双人联机</span>
+        <span>·</span>
+        <button id="btn-title-settings" class="link-btn">设置</button>
         <span>·</span>
         <button id="btn-title-coop" class="link-btn">房间码联机</button>
       </div>
@@ -140,6 +144,42 @@
     </div>
   </div>
 
+
+  <!-- 角色创建 -->
+  <div id="create" class="hidden">
+    <div class="create-vignette"></div>
+    <div class="create-card">
+      <div class="create-eyebrow">CREATION · 回响者</div>
+      <h2>你听见了什么？</h2>
+      <p class="create-sub">名字是自己取的，路也是。NPC 会用这个名字称呼你。</p>
+      <label class="create-label">名字</label>
+      <input id="cc-name" maxlength="12" value="旅者" autocomplete="off" spellcheck="false">
+      <label class="create-label">身形</label>
+      <div class="create-genders">
+        <button class="gender-card active" data-gender="female"><span class="g-icon">♀</span><b>女 · 风之旅人</b><small>轻捷，长发与短披风</small></button>
+        <button class="gender-card" data-gender="male"><span class="g-icon">♂</span><b>男 · 风之旅人</b><small>宽阔肩线，短发与短氅</small></button>
+      </div>
+      <div class="create-actions">
+        <button id="cc-confirm" class="gold-btn">踏入回响</button>
+        <button id="cc-back" class="link-btn">返回标题</button>
+      </div>
+      <div class="create-hint">角色与名字随时可以在「设置 → 重新创建角色」里改。</div>
+    </div>
+  </div>
+
+  <!-- 新手教程 -->
+  <div id="tutorial" class="hidden">
+    <div class="tut-card">
+      <div class="tut-head"><span id="tut-step">1 / 10</span><span id="tut-device">桌面</span></div>
+      <div class="tut-title" id="tut-title">移动</div>
+      <div class="tut-text" id="tut-text">用 W A S D 走向训练木桩。</div>
+      <div class="tut-keys" id="tut-keys"></div>
+      <div class="tut-foot">
+        <div class="tut-dots" id="tut-dots"></div>
+        <div class="tut-actions"><button id="tut-skip" class="link-btn">跳过教程</button><button id="tut-next" class="btn">下一步</button></div>
+      </div>
+    </div>
+  </div>
   <div id="rotate">
     <div class="rotate-glyph"><i></i></div>
     <div class="rotate-title">请横屏游玩</div>

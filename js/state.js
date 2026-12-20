@@ -12,7 +12,7 @@ const now = () => Date.now();
 export function defaultSave() {
   const chars = {};
   const weapons = {};
-  const startWeapon = { jin: 'w_ember', lan: 'w_tide', sun: 'w_bolt', yan: 'w_rock', ji: 'w_frost', you: 'w_gale' };
+  const startWeapon = { traveler: 'w_gale', jin: 'w_ember', lan: 'w_tide', sun: 'w_bolt', yan: 'w_rock', ji: 'w_frost', you: 'w_gale' };
   for (const c of CHARS) {
     chars[c.id] = {
       owned: true, level: 1, exp: 0, ascension: 0,
@@ -25,9 +25,9 @@ export function defaultSave() {
   weapons.w_echo = { count: 0, refine: 1 };
   return {
     v: SAVE_VERSION, app: APP_VERSION, created: now(), updated: now(),
-    player: { name: '旅者', level: 1, exp: 0, ascension: 0, mora: 24000, primogems: 6400, adventureExp: 0 },
+    player: { name: '旅者', gender: 'female', created: false, level: 1, exp: 0, ascension: 0, mora: 24000, primogems: 6400, adventureExp: 0 },
     chars,
-    party: ['jin', 'ji', 'you', 'yan'],
+    party: ['traveler', 'jin', 'ji', 'you'],
     active: 0,
     weapons,
     inventory: { crystal: 12, shard: 4, sigil: 2, book: 8, ore: 1 },
@@ -36,6 +36,7 @@ export function defaultSave() {
     records: { fastest: {}, maxDamage: 0 },
     world: { chests: [], monuments: [], waypoints: ['wp_center'], bosses: [] },
     quests: { counters: {}, completed: [], active: null, step: 0, chapter: 1, seen: [], stepBaseline: {} },
+    tutorial: { done: false },
     settings: { quality: 'auto', view: '3d', volume: 0.7, music: 0.5, sensitivity: 1, showFps: false, mobileScale: 1, invertY: false },
     coop: { name: '' },
   };
@@ -87,6 +88,11 @@ export function migrateSave(raw) {
   // 数值夹紧
   for (const k of ['mora', 'primogems']) out.player[k] = Math.max(0, +out.player[k] || 0);
   out.player.level = Math.max(1, Math.min(90, +out.player.level || 1));
+  out.player.gender = out.player.gender === 'male' ? 'male' : 'female';
+  out.player.name = String(out.player.name || '旅者').slice(0, 12) || '旅者';
+  out.player.created = !!out.player.created;
+  if (!out.player.created && (raw.stats?.kills || raw.quests?.completed?.length)) out.player.created = true;
+  if (raw.stats?.kills || raw.quests?.completed?.length) out.tutorial.done = true;
   out.pity.limited = Math.max(0, Math.min(1000, +out.pity.limited || 0));
   out.pity.standard = Math.max(0, Math.min(1000, +out.pity.standard || 0));
   out.pity.four = Math.max(0, Math.min(1000, +out.pity.four || 0));
@@ -306,7 +312,7 @@ export function setPartySlot(slot, id) {
   if (existing >= 0) state.party[existing] = state.party[slot];
   state.party[slot] = id;
   state.party = state.party.filter(Boolean).slice(0, 4);
-  for (const d of ['jin', 'ji', 'you', 'yan']) if (state.party.length < 4 && !state.party.includes(d)) state.party.push(d);
+  for (const d of ['traveler', 'jin', 'ji', 'you']) if (state.party.length < 4 && !state.party.includes(d)) state.party.push(d);
   save();
   return true;
 }
