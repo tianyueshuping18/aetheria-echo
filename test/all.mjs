@@ -203,6 +203,20 @@ test('Boss 失衡：破韧 3 秒、伤害 +35%', () => {
   assert(b.hp < hp0, 'stagger damage');
   assert(c.snapshot().boss.staggerT > 0, 'snapshot stagger');
 });
+test('磐岩 Boss 岩落生成安全区，绿圈内免伤', () => {
+  const c = createCombat({});
+  c.player.x = 0; c.player.z = 0; c.player.hp = c.player.maxHP;
+  c.time = 0.2;
+  c.addZone({ x: 0, z: 0, r: 2, dur: 2, dps: 100, from: 'enemy', tick: 0.1 });
+  c.addZone({ x: 0, z: 0, r: 4, dur: 4, safe: true, from: 'enemy', tick: 0.5 });
+  const hp = c.player.hp;
+  c.updateZones(0.2);
+  assert(c.player.hp === hp, 'safe zone should block damage, hp=' + c.player.hp);
+  const b = c.spawnEnemy('boss_rock', 0, 4, { chapter: 2 });
+  b.awake = true; b.action = { type: 'rockfall', dur: 2.5, dir: 0 }; b.actionT = 0.9;
+  c.update(1 / 60, {});
+  assert(c.zones.some(z => z.safe), 'rockfall safe zone');
+});
 test('闪避 0.35s 无敌帧', () => {
   const c = createCombat({});
   c.player.x = 0; c.player.z = 4;

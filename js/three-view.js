@@ -797,7 +797,7 @@ export class ThreeView {
     let zi = 0;
     for (const z of snapshot.zones) {
       if (zi >= 32) break;
-      const c = new THREE.Color(z.from === 'player' ? (ELEMENTS[z.elem]?.color || '#ffe0a0') : '#ff5a4a');
+      const c = new THREE.Color(z.safe ? '#6fe0a0' : (z.from === 'player' ? (ELEMENTS[z.elem]?.color || '#ffe0a0') : '#ff5a4a'));
       const d = new THREE.Vector3(z.x, (this.world ? this.world.heightAt(z.x, z.z) : 0) + 0.08, z.z);
       this.zoneMesh.setMatrixAt(zi, _m.compose(d, _qm.identity(), _s.set(z.r, z.r, z.r)));
       this.zoneMesh.setColorAt(zi, c);

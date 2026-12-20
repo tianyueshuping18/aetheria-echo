@@ -331,6 +331,31 @@ export class World {
   }
 
   buildPoints() {
+    // Boss 场地石柱（InstancedMesh，1 draw）
+    const pillarGeo = new THREE.CylinderGeometry(0.75, 1.05, 5.0, 6);
+    pillarGeo.translate(0, 2.5, 0);
+    const pillarMat = new THREE.MeshToonMaterial({ color: 0x6a6258, gradientMap: gradientMap(3) });
+    const pillars = new THREE.InstancedMesh(pillarGeo, pillarMat, CHAPTERS.length * 5);
+    const rngP = makeRng(4242);
+    const dp = new THREE.Object3D();
+    let pi = 0;
+    for (const c of CHAPTERS) {
+      for (let k = 0; k < 5; k++) {
+        const a = k / 5 * TAU + c.id * 0.7;
+        const r = 13 + (rngP() - 0.5) * 3;
+        const x = c.bossPos.x + Math.cos(a) * r;
+        const z = c.bossPos.z + Math.sin(a) * r;
+        dp.position.set(x, heightAt(x, z) - 0.4, z);
+        dp.rotation.set(0, rngP() * TAU, (rngP() - 0.5) * 0.06);
+        dp.scale.set(1, 0.9 + rngP() * 0.35, 1);
+        dp.updateMatrix();
+        pillars.setMatrixAt(pi++, dp.matrix);
+      }
+    }
+    pillars.count = pi;
+    pillars.castShadow = this.quality !== 'low';
+    this.root.add(pillars);
+
     // 出生点石环
     const hub = new THREE.Mesh(
       new THREE.TorusGeometry(3.4, 0.06, 6, 48),

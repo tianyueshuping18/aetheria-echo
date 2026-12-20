@@ -765,12 +765,26 @@ export class Combat {
           this.addZone({ x: tx, z: tz, r: 3.4, dur: 1.2, dps: e.atk * 1.2, elem: e.elem, from: 'enemy', tick: 0.35, telegraph: 0.65 });
         }
       }
+      if (e.action.type === 'rockfall' && !e.action.hit && e.actionT >= 0.75) {
+        e.action.hit = true;
+        const sx = e.x + Math.cos(e.id * 1.7) * 9;
+        const sz = e.z + Math.sin(e.id * 1.7) * 9;
+        this.addZone({ x: sx, z: sz, r: 3.6, dur: 2.8, safe: true, from: 'enemy', telegraph: 0.1, tick: 0.5 });
+        for (let i = 0; i < 5; i++) {
+          const tx = p.x + (Math.random() - 0.5) * 16;
+          const tz = p.z + (Math.random() - 0.5) * 16;
+          this.addZone({ x: tx, z: tz, r: 2.5, dur: 1.4, dps: e.atk * 1.1, elem: 'geo', from: 'enemy', tick: 0.35, telegraph: 0.85 });
+        }
+        this.emit('boss:mechanic', { text: '岩落 · 站进绿圈', color: '#6fe0a0' });
+        this.audio?.play('explosion', { volume: 0.5 });
+      }
       if (e.actionT > (e.action.dur || 1.4)) { e.action = null; e.cd = e.phase === 2 ? 1.3 : 2.0; }
       return;
     }
     if (d > 5) this.moveEnemy(e, dir, e.speed * (e.phase === 2 ? 1.25 : 1), dt);
     if (e.cd > 0) return;
-    if (d < 6) e.action = { type: 'slam', dur: 1.4, dir };
+    if (e.defId === 'boss_rock' && Math.random() < 0.4) e.action = { type: 'rockfall', dur: 2.5, dir };
+    else if (d < 6) e.action = { type: 'slam', dur: 1.4, dir };
     else if (d < 15 && Math.random() < 0.6) e.action = { type: 'charge', dur: 1.5, dir };
     else if (e.phase === 2 && Math.random() < 0.45) e.action = { type: 'rain', dur: 1.8, dir };
     else e.action = { type: 'fan', dur: 1.5, dir };
@@ -814,12 +828,13 @@ export class Combat {
       id: this.nextId++, x: z.x, z: z.z, r: z.r, until: this.time + (z.dur || 4),
       dps: z.dps || 0, elem: z.elem || 'physical', from: z.from || 'player',
       tick: z.tick || 0.8, next: this.time + 0.15, telegraph: z.telegraph || 0,
-      born: this.time,
+      born: this.time, safe: !!z.safe,
     });
   }
 
   updateZones(dt) {
     const p = this.player;
+    const safe = this.zones.some(s => s.safe && this.time < s.until && dist2(p.x, p.z, s.x, s.z) < s.r * s.r);
     for (let i = this.zones.length - 1; i >= 0; i--) {
       const z = this.zones[i];
       if (this.time > z.until) { this.zones.splice(i, 1); continue; }
@@ -830,7 +845,7 @@ export class Combat {
           for (const e of this.enemiesInRadius(z.x, z.z, z.r)) {
             this.damage(e, { atk: z.dps, mult: 1, elem: z.elem, source: 'player', poise: 1 });
           }
-        } else if (!p.dead && dist2(p.x, p.z, z.x, z.z) < z.r * z.r) {
+        } else if (!z.safe && !safe && !p.dead && dist2(p.x, p.z, z.x, z.z) < z.r * z.r) {
           this.hurtPlayer(z.dps * 0.7);
         }
       }
@@ -894,7 +909,7 @@ export class Combat {
         target: e === this.lockTarget,
       })),
       projectiles: this.projectiles.map(b => ({ id: b.id, x: b.x, y: b.y, z: b.z, from: b.from, elem: b.elem, radius: b.radius })),
-      zones: this.zones.map(z => ({ id: z.id, x: z.x, z: z.z, r: z.r, from: z.from, elem: z.elem, telegraph: z.telegraph, born: z.born, until: z.until })),
+      zones: this.zones.map(z => ({ id: z.id, x: z.x, z: z.z, r: z.r, from: z.from, elem: z.elem, telegraph: z.telegraph, born: z.born, until: z.until, safe: z.safe })),
       lockId: this.lockTarget ? this.lockTarget.id : null,
       boss: this.boss && this.boss.awake ? { id: this.boss.id, name: this.boss.name, hp: this.boss.hp, maxHP: this.boss.maxHP, phase: this.boss.phase, poise: this.boss.poise, poiseMax: this.boss.poiseMax, staggerT: this.boss.staggerT } : null,
     };

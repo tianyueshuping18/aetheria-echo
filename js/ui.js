@@ -207,6 +207,7 @@ export class UI {
     g.bus.on('boss:end', () => this.hideBoss());
     g.bus.on('boss:phase', p => { if (this.el.bossPhase) this.el.bossPhase.textContent = p.phase === 2 ? '二阶段 · 怒' : '一阶段'; this.toast(`${p.name} 进入第二阶段`, 'boss'); });
     g.bus.on('boss:stagger', p => { this.toast(`${p.name} 失衡 · 3 秒内伤害 +35%`, 'boss'); });
+    g.bus.on('boss:mechanic', p => this.toast(p.text || '', 'boss'));
     g.bus.on('boss:line', p => this.showBossLine(p));
     g.bus.on('save', () => { this.el.saveIndicator.classList.add('show'); clearTimeout(this._saveT); this._saveT = setTimeout(() => this.el.saveIndicator.classList.remove('show'), 1100); });
     g.bus.on('net:status', p => this.onNetStatus(p));
