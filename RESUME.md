@@ -1,9 +1,9 @@
 # RESUME — Aetheria Echo
 
-> 任何时候新会话先读本文件；六节固定。最后更新：v1.0.2 / 2026-12-21 01:00。
+> 任何时候新会话先读本文件；六节固定。最后更新：v1.0.3 / 2026-12-21 01:00。
 
 ## 1. 当前版本
-`1.0.2`（唯一来源 `js/data.js` 的 `APP_VERSION`）
+`1.0.3`（唯一来源 `js/data.js` 的 `APP_VERSION`）
 线上：https://tianyueshuping18.github.io/aetheria-echo/
 本地：`node tools/serve.mjs 8787` 或 `python3 -m http.server 8787 --bind 127.0.0.1`
 
