@@ -508,7 +508,7 @@ class Game {
     } else if (msg.t === 'boss' && !net.isHost) {
       let b = this.combat.boss;
       if (!b && msg.x != null) { b = this.combat.spawnBoss(msg.chapter || this.world.chapter, msg.x, msg.z); }
-      if (b) { b.hp = Math.min(b.hp, msg.hp); b.maxHP = msg.maxHP || b.maxHP; b.phase = msg.phase || b.phase; b.awake = true; }
+      if (b) { b.hp = Math.max(1, msg.hp); b.maxHP = msg.maxHP || b.maxHP; b.phase = msg.phase || b.phase; b.awake = true; }
     } else if (msg.t === 'bossDead' && !net.isHost) {
       const b = this.combat.boss;
       if (b && !b.dead) { b.hp = 0; this.combat.netClient = false; this.combat.killEnemy(b); this.combat.netClient = true; }
