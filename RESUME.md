@@ -13,10 +13,10 @@
 - 新手教程：12 步，自动识别桌面/手机；键位/按钮高亮；移动/视角/普攻/重击/E/Q/闪避/跳跃/切人/F/M；训练木桩、无敌、可跳过；`state.tutorial.done` 持久化。
 - 设置页：继续游戏、新手教学模式、重新创建角色、重置进度；画质/视图/音量/灵敏度/FPS；导出/导入/复制/重置存档；本地排行榜；联机入口。
 - 账号：本地多账号（PIN SHA-256）创建/登录/自动保存；Google OAuth（GIS）+ Drive `appDataFolder` 下载/上传/双向同步；token 只在 sessionStorage；无 Client ID 时给明确提示。
-- 缓存：`sw.js` 缓存应用外壳，网络优先、断网回退；线上实测 `ae-v1.3.1` 缓存 + 离线重载成功。
+- 缓存：`sw.js` 缓存应用外壳，网络优先、断网回退；线上实测 `ae-v1.4.0` 缓存 + 离线重载成功。
 - 原有：4 章 16 幕 72 步任务、12 NPC、26+ 敌人、4 Boss、10 反应、祈愿保底、存档迁移、本地排行榜、2D/3D、WebRTC 房间码 co-op。
 - 回归：`node test/all.mjs` **41/41**；`node test/browser.mjs` **BROWSER OK**（桌面+手机，console error 0）；`node test/coop.mjs` **COOP OK**。
-- 文档：README、docs/controls|systems|story|qa|account、PROGRESS、复盘报告、24 张截图。
+- 文档：README、docs/controls|systems|story|qa|account、PROGRESS、复盘报告、25 张截图。
 
 ## 3. 未完成（按优先级）
 1. P1：真机（Android 中端）帧率实测；本机无 GPU。
