@@ -459,6 +459,9 @@ export class Combat {
 
   rawDamage(target, dmg, elem, isCrit, extra = {}) {
     dmg = Math.max(1, Math.round(dmg));
+    state.stats.damage = (state.stats.damage || 0) + dmg;
+    state.records = state.records || { fastest: {}, maxDamage: 0 };
+    state.records.maxDamage = Math.max(state.records.maxDamage || 0, dmg);
     if (target.shield > 0) {
       const absorb = Math.min(target.shield, dmg);
       target.shield -= absorb; dmg -= absorb;
@@ -536,7 +539,13 @@ export class Combat {
     if (Math.random() < (e.boss ? 1 : 0.22)) state.player.primogems += e.boss ? 120 : 6;
     const chapter = e.chapter || 1;
     for (const tag of TAGS(e)) questEvent('kill', tag, chapter, 1);
-    if (e.boss) { defeatBoss(chapter); this.boss = null; this.emit('boss:end', { chapter }); }
+    if (e.boss) {
+      const t = Math.max(0.1, this.time - (this.bossStartTime || this.time));
+      state.records = state.records || { fastest: {}, maxDamage: 0 };
+      state.records.fastest = state.records.fastest || {};
+      if (!state.records.fastest[chapter] || t < state.records.fastest[chapter]) state.records.fastest[chapter] = +t.toFixed(1);
+      defeatBoss(chapter); this.boss = null; this.emit('boss:end', { chapter, time: t });
+    }
     this.emit('enemy:die', { id: e.id, defId: e.defId, chapter, x: e.x, z: e.z, elite: e.elite, boss: e.boss });
     this.emit('vfx', { kind: e.boss ? 'bossDie' : 'die', x: e.x, y: e.y + 1, z: e.z, color: e.def.color });
     this.audio?.play('enemyDie', { volume: 0.5 });
@@ -565,7 +574,7 @@ export class Combat {
       chargeT: 0, attackAnim: 0, shield: 0, awake: !def.boss, invuln: 0,
     };
     this.enemies.push(e);
-    if (e.boss) { this.boss = e; }
+    if (e.boss) { this.boss = e; this.bossStartTime = this.time; }
     return e;
   }
 

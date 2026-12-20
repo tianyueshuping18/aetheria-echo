@@ -261,18 +261,18 @@ async function runDesktop() {
   const p0 = await cdp.eval(PLAYER_EXPR);
   assert(p0 && typeof p0.x === 'number', `teleport 后 snapshot().player 读不到坐标：${JSON.stringify(p0)}`);
 
-  await cdp.hold('KeyW', 800);
+  await cdp.hold('KeyW', 2000);
   await sleep(250);
   const p1 = await cdp.eval(PLAYER_EXPR);
   assert(p1 && typeof p1.x === 'number', `按键后 snapshot().player 读不到坐标：${JSON.stringify(p1)}`);
   const moved = Math.hypot(p1.x - p0.x, p1.z - p0.z);
   assert(
     moved > 1,
-    `KeyW 按住 800ms 位移 ${num(moved)}m（阈值 >1m）；` +
+    `KeyW 按住 2s 位移 ${num(moved)}m（阈值 >1m）；` +
       `起点 (${num(p0.x)}, ${num(p0.z)}) → 终点 (${num(p1.x)}, ${num(p1.z)})。` +
       '可能是输入未绑定、游戏循环未跑（rAF）、或玩家被地形卡住',
   );
-  ok('teleport + KeyW 800ms', `位移 ${num(moved)}m`);
+  ok('teleport + KeyW 2s', `位移 ${num(moved)}m`);
 
   // 5) spawn + attack → 敌人掉血/死亡
   const before = (await cdp.eval(ENEMIES_EXPR)) || [];

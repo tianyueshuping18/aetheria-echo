@@ -39,23 +39,23 @@ function faceTexture(def) {
   // 眼白
   for (const cx of [150, 362]) {
     g.fillStyle = '#fff8f2';
-    g.beginPath(); g.ellipse(cx, 84, 62, 38, 0, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(cx, 86, 56, 31, 0, 0, TAU); g.fill();
     // 虹膜
     const grd = g.createLinearGradient(cx, 52, cx, 118);
     grd.addColorStop(0, eye); grd.addColorStop(1, '#5a3a4a');
     g.fillStyle = grd;
-    g.beginPath(); g.ellipse(cx, 88, 34, 30, 0, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(cx, 88, 28, 25, 0, 0, TAU); g.fill();
     g.fillStyle = '#1a1018';
-    g.beginPath(); g.ellipse(cx, 88, 15, 22, 0, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(cx, 88, 12, 18, 0, 0, TAU); g.fill();
     g.fillStyle = 'rgba(255,255,255,.92)';
     g.beginPath(); g.ellipse(cx - 12, 76, 8, 10, -0.4, 0, TAU); g.fill();
     g.beginPath(); g.ellipse(cx + 11, 102, 5, 6, 0.3, 0, TAU); g.fill();
     // 上眼线
     g.strokeStyle = line; g.lineWidth = 7; g.lineCap = 'round';
-    g.beginPath(); g.ellipse(cx, 84, 62, 38, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    g.beginPath(); g.ellipse(cx, 86, 56, 31, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
     // 下眼线
     g.lineWidth = 3;
-    g.beginPath(); g.ellipse(cx, 88, 58, 34, 0, Math.PI * 0.16, Math.PI * 0.84); g.stroke();
+    g.beginPath(); g.ellipse(cx, 89, 52, 28, 0, Math.PI * 0.16, Math.PI * 0.84); g.stroke();
     // 眉
     g.strokeStyle = '#4a3038'; g.lineWidth = 5;
     g.beginPath(); g.moveTo(cx - 44, 38); g.quadraticCurveTo(cx, 24, cx + 42, 36); g.stroke();
@@ -197,35 +197,46 @@ export class CharacterRig {
     const metal = '#c8c2b8';
 
     this.hips = new THREE.Group(); this.hips.position.y = 0.9; this.body.add(this.hips);
-    this.add(new THREE.CylinderGeometry(0.13, 0.15, 0.18, 8), dark, this.hips, [0, 0, 0], { outline: false });
+    this.add(new THREE.CylinderGeometry(0.15, 0.17, 0.18, 8), dark, this.hips, [0, 0, 0], { outline: false });
     this.spine = new THREE.Group(); this.spine.position.y = 0.08; this.hips.add(this.spine);
-    this.add(new THREE.CylinderGeometry(0.15, 0.12, 0.30, 8), cloth, this.spine, [0, 0.13, 0]);
+    this.add(new THREE.CylinderGeometry(0.175, 0.14, 0.30, 8), cloth, this.spine, [0, 0.13, 0]);
     this.chest = new THREE.Group(); this.chest.position.y = 0.15; this.spine.add(this.chest);
     // 领口 / 腰带
     this.add(new THREE.CylinderGeometry(0.11, 0.15, 0.08, 8), accent, this.chest, [0, 0.29, 0], { outline: false });
     this.add(new THREE.CylinderGeometry(0.14, 0.14, 0.045, 8), accent, this.spine, [0, -0.02, 0], { outline: false });
+    const coat = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.23, 0.30, 8, 1, true),
+      this.makeMat(new THREE.Color(accent).multiplyScalar(0.42), { side: THREE.DoubleSide }),
+    );
+    coat.position.y = -0.10; coat.castShadow = true; this.hips.add(coat); this.parts.push(coat);
+    const hem = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.012, 4, 20), this.makeMat(accent));
+    hem.rotation.x = Math.PI / 2; hem.position.y = -0.245; this.hips.add(hem); this.parts.push(hem);
 
     // 手臂
     const arm = (side) => {
       const sx = side === 'L' ? -1 : 1;
       const sh = new THREE.Group(); sh.position.set(0.175 * sx, 0.23, 0); this.chest.add(sh);
-      this.add(new THREE.CylinderGeometry(0.048, 0.042, 0.26, 6), side === 'R' ? cloth : cloth, sh, [0, -0.13, 0]);
+      this.add(new THREE.CylinderGeometry(0.056, 0.048, 0.26, 6), side === 'R' ? cloth : cloth, sh, [0, -0.13, 0]);
       const el = new THREE.Group(); el.position.y = -0.26; sh.add(el);
-      this.add(new THREE.CylinderGeometry(0.04, 0.034, 0.24, 6), skin, el, [0, -0.12, 0]);
+      this.add(new THREE.CylinderGeometry(0.048, 0.039, 0.24, 6), skin, el, [0, -0.12, 0]);
       const hand = new THREE.Group(); hand.position.y = -0.24; el.add(hand);
       this.add(new THREE.SphereGeometry(0.045, 8, 6), skin, hand, [0, -0.01, 0], { outline: false });
       return { sh, el, hand };
     };
     this.armL = arm('L'); this.armR = arm('R');
     this.armL.sh.rotation.z = 0.10; this.armR.sh.rotation.z = -0.10;
+    for (const ss of [this.armL.sh, this.armR.sh]) {
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), this.makeMat(new THREE.Color(accent).multiplyScalar(0.8)));
+      pad.scale.set(1, 0.55, 1); pad.position.y = 0.01; pad.castShadow = true; ss.add(pad); this.parts.push(pad);
+    }
 
     // 腿
     const leg = (side) => {
       const sx = side === 'L' ? -1 : 1;
       const hip = new THREE.Group(); hip.position.set(0.085 * sx, -0.01, 0); this.hips.add(hip);
-      this.add(new THREE.CylinderGeometry(0.062, 0.052, 0.42, 6), dark, hip, [0, -0.21, 0]);
+      this.add(new THREE.CylinderGeometry(0.075, 0.062, 0.42, 6), dark, hip, [0, -0.21, 0]);
       const knee = new THREE.Group(); knee.position.y = -0.42; hip.add(knee);
-      this.add(new THREE.CylinderGeometry(0.05, 0.042, 0.38, 6), cloth, knee, [0, -0.19, 0]);
+      this.add(new THREE.CylinderGeometry(0.06, 0.05, 0.38, 6), cloth, knee, [0, -0.19, 0]);
       const foot = new THREE.Group(); foot.position.y = -0.38; knee.add(foot);
       this.add(new THREE.BoxGeometry(0.09, 0.07, 0.17), dark, foot, [0, -0.02, 0.04], { outline: false });
       return { hip, knee, foot };
@@ -236,12 +247,14 @@ export class CharacterRig {
     this.neck = new THREE.Group(); this.neck.position.y = 0.30; this.chest.add(this.neck);
     this.add(new THREE.CylinderGeometry(0.035, 0.04, 0.07, 6), skin, this.neck, [0, 0.02, 0], { outline: false });
     this.head = new THREE.Group(); this.head.position.y = 0.12; this.neck.add(this.head);
-    this.add(new THREE.SphereGeometry(0.125, 20, 16), skin, this.head, [0, 0, 0]);
+    this.add(new THREE.SphereGeometry(0.13, 20, 16), skin, this.head, [0, 0, 0]);
     // 发
-    const hairCap = this.add(new THREE.SphereGeometry(0.136, 18, 12, 0, TAU, 0, 1.95), hair, this.head, [0, 0.015, -0.004], { outline: false });
+    const hairCap = this.add(new THREE.SphereGeometry(0.142, 18, 12, 0, TAU, 0, 1.95), hair, this.head, [0, 0.015, -0.004], { outline: false });
     hairCap.scale.set(1, 0.96, 1.02);
     for (let i = 0; i < 3; i++) {
-      this.add(new THREE.ConeGeometry(0.045, 0.13, 6), hair, this.head, [-0.075 + i * 0.075, 0.072, 0.098], { rot: [1.35, 0, i === 0 ? 0.2 : i === 2 ? -0.2 : 0], outline: false });
+      const tuft = this.add(new THREE.SphereGeometry(0.055, 8, 6), hair, this.head, [-0.075 + i * 0.075, 0.075, 0.104], { outline: false });
+      tuft.scale.set(1.25, 0.55, 0.55);
+      tuft.rotation.z = i === 0 ? 0.25 : i === 2 ? -0.25 : 0;
     }
     // 侧发
     this.add(new THREE.CapsuleGeometry(0.026, 0.16, 3, 6), hair, this.head, [-0.115, -0.055, 0.01], { rot: [0, 0, 0.1], outline: false });
@@ -604,7 +617,8 @@ export class ThreeView {
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, this.quality === 'low' ? 1 : this.quality === 'medium' ? 1.25 : 1.5);
+    let dpr = Math.min(window.devicePixelRatio || 1, this.quality === 'low' ? 1 : this.quality === 'medium' ? 1.25 : 1.5);
+    if (this.software && this.quality === 'low') dpr = 0.55;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
@@ -985,11 +999,13 @@ class EnemyView {
     this.body.position.y = def.boss ? 1.5 : 0.7;
     this.body.castShadow = true;
     this.group.add(this.body);
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfff2d0 });
-    for (const sx of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06 * scale, 6, 6), eyeMat);
-      eye.position.set(0.14 * sx * scale, (def.boss ? 1.75 : 0.85) * 1, 0.42 * scale);
-      this.group.add(eye);
+    if (!def.boss) {
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfff2d0 });
+      for (const sx of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055 * scale, 6, 6), eyeMat);
+        eye.position.set(0.14 * sx, 0.85, 0.42 * scale);
+        this.group.add(eye);
+      }
     }
     const aura = new THREE.Mesh(
       new THREE.TorusGeometry(0.75, 0.035, 4, 24),

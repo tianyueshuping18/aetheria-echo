@@ -37,6 +37,7 @@ export class UI {
     this.fps = 60;
     this.gachaResults = [];
     this.selectedChar = 'jin';
+    this.coopOk = true;
     this.mapCanvasBuilt = null;
     this.mobile = {
       moveX: 0, moveY: 0, lookX: 0, lookY: 0, zoom: 0,
@@ -114,8 +115,10 @@ export class UI {
     this.closePanel(true);
   }
   setCoopAvailable(ok) {
+    this.coopOk = ok;
     const b = $('btn-title-coop');
     if (b) b.classList.toggle('hidden', !ok);
+    if (this.panelOpen && this.panelName === 'menu') this.renderMenu();
   }
 
   // ── 总线 ───────────────────────────────────────────────
@@ -583,7 +586,15 @@ export class UI {
       <div class="settings-row"><label>存档</label><div style="display:flex;gap:8px"><button class="btn" id="save-export">导出 JSON</button><button class="btn" id="save-copy">复制</button><button class="btn danger" id="save-reset">重置存档</button></div></div>
       <textarea class="save-area" id="save-text" placeholder="存档 JSON 会显示在这里；粘贴 JSON 后点导入">${esc(exportSave())}</textarea>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="save-import">导入</button><span style="font-size:10px;color:var(--muted);align-self:center">导入后自动刷新；存档版本 v${state.v}，支持旧档迁移。</span></div>
-      <div class="row" style="margin-top:16px"><span class="lbl">联机</span><button class="btn" id="to-coop">打开房间码联机</button></div>
+      <div class="row" style="margin-top:16px"><span class="lbl">本地排行榜</span><span style="font-size:10px;color:var(--gold)">仅本机</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 4px">
+        ${CHAPTERS.map(c => { const t = state.records?.fastest?.[c.id]; return `<div class="stat"><div class="k">${c.name} · 最快</div><div class="v" style="font-size:14px">${t ? t.toFixed(1) + 's' : '—'}</div></div>`; }).join('')}
+        <div class="stat"><div class="k">最高单次伤害</div><div class="v" style="font-size:14px">${fmt(state.records?.maxDamage || 0)}</div></div>
+        <div class="stat"><div class="k">累计击杀 / Boss</div><div class="v" style="font-size:14px">${state.stats.kills} / ${state.stats.bosses}</div></div>
+        <div class="stat"><div class="k">累计伤害</div><div class="v" style="font-size:14px">${fmtCompact(state.stats.damage || 0)}</div></div>
+        <div class="stat"><div class="k">祈愿次数</div><div class="v" style="font-size:14px">${state.stats.wishes}</div></div>
+      </div>
+      ${this.coopOk ? '<div class="row" style="margin-top:16px"><span class="lbl">联机</span><button class="btn" id="to-coop">打开房间码联机</button></div>' : ''}
       <div class="row"><span class="lbl">返回标题</span><button class="btn" id="to-title">返回</button></div>
       <div style="margin-top:14px;font-size:10px;color:#6a625a;line-height:1.8">Aetheria Echo v${APP_VERSION} · 本地存档仅保存在此浏览器；导出的 JSON 不含任何账号信息。联机使用公共 MQTT 信令 + WebRTC 直连，房间码即房间标识，不经过游戏服务器。</div>`;
     $('set-quality').addEventListener('change', e => { state.settings.quality = e.target.value; this.game.setQuality(e.target.value); });
@@ -606,7 +617,7 @@ export class UI {
       if (!confirm('确定重置所有存档？此操作不可撤销。')) return;
       resetSave(); location.reload();
     });
-    $('to-coop').addEventListener('click', () => this.openPanel('coop'));
+    $('to-coop')?.addEventListener('click', () => this.openPanel('coop'));
     $('to-title').addEventListener('click', () => { this.closePanel(); this.game.toTitle(); this.showTitle(); });
   }
 

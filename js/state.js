@@ -1,7 +1,7 @@
 // Aetheria Echo — 存档、养成、任务进度（纯逻辑，不 import three / DOM）
 import {
   CHARS, CHAR_BY_ID, WEAPONS, WEAPON_BY_ID, ASCENSION, LEVEL_CAP, TALENT_COST,
-  CONSTELLATION_EFFECTS, QUESTS, CHAPTERS, CHAPTER_BY_ID, GACHA,
+  CONSTELLATION_EFFECTS, QUESTS, CHAPTERS, CHAPTER_BY_ID, GACHA, APP_VERSION,
 } from './data.js';
 
 const SAVE_KEY = 'aetheria-echo.save';
@@ -33,6 +33,7 @@ export function defaultSave() {
     inventory: { crystal: 12, shard: 4, sigil: 2, book: 8, ore: 1 },
     pity: { limited: 0, standard: 0, four: 0, guaranteed: false, total: 0 },
     stats: { wishes: 0, kills: 0, bosses: 0, chests: 0, playtime: 0, deaths: 0, damage: 0 },
+    records: { fastest: {}, maxDamage: 0 },
     world: { chests: [], monuments: [], waypoints: ['wp_center'], bosses: [] },
     quests: { counters: {}, completed: [], active: null, step: 0, chapter: 1, seen: [], stepBaseline: {} },
     settings: { quality: 'auto', view: '3d', volume: 0.7, music: 0.5, sensitivity: 1, showFps: false, mobileScale: 1, invertY: false },
@@ -124,6 +125,7 @@ export function load() {
 
 export function save(force = false) {
   state.updated = now();
+  state.app = APP_VERSION;
   const text = JSON.stringify(state);
   mem.raw = text;
   try {

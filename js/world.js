@@ -70,6 +70,7 @@ export class World {
     this.monuments = [];
     this.waypoints = [];
     this.npcGroups = {};
+    this.npcById = {};
     this.altars = [];
     this.grass = null; this.trees = null; this.rocks = null;
     this.weather = null;
@@ -238,15 +239,16 @@ export class World {
         }`);
       grassMat.userData.shader = shader;
     };
-    const N = this.quality === 'low' ? 4200 : this.quality === 'medium' ? 9000 : 18000;
-    this.grass = new THREE.InstancedMesh(blade, grassMat, N);
+    const MAXG = 18000;
+    const wantG = this.quality === 'low' ? 4200 : this.quality === 'medium' ? 9000 : 18000;
+    this.grass = new THREE.InstancedMesh(blade, grassMat, MAXG);
     this.grass.frustumCulled = false;
     const rng = makeRng(1337);
     const d = new THREE.Object3D();
     let n = 0;
-    for (let i = 0; i < N * 3 && n < N; i++) {
+    for (let i = 0; i < MAXG * 3 && n < MAXG; i++) {
       let x, z;
-      if (n < N * 0.78) {
+      if (n < MAXG * 0.78) {
         const c = CHAPTERS[(rng() * 4) | 0];
         x = c.center.x + (rng() - 0.5) * 150;
         z = c.center.z + (rng() - 0.5) * 150;
@@ -268,7 +270,7 @@ export class World {
       this.grass.setColorAt(n, regCol);
       n++;
     }
-    this.grass.count = n;
+    this.grass.count = Math.min(wantG, n);
     this.root.add(this.grass);
 
     // 树
@@ -331,8 +333,8 @@ export class World {
   buildPoints() {
     // 出生点石环
     const hub = new THREE.Mesh(
-      new THREE.TorusGeometry(3.4, 0.12, 6, 48),
-      new THREE.MeshToonMaterial({ color: 0x9a8f78, gradientMap: gradientMap(3) }),
+      new THREE.TorusGeometry(3.4, 0.06, 6, 48),
+      new THREE.MeshToonMaterial({ color: 0x6a6258, gradientMap: gradientMap(3) }),
     );
     hub.rotation.x = -Math.PI / 2;
     hub.position.set(0, heightAt(0, 6) + 0.06, 6);
@@ -357,10 +359,10 @@ export class World {
       );
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTexture(w.color), color: col, transparent: true, opacity: 0.38,
+        map: glowTexture(w.color), color: col, transparent: true, opacity: 0.24,
         blending: THREE.AdditiveBlending, depthWrite: false,
       }));
-      glow.scale.set(1.9, 1.9, 1); glow.position.y = 1.35;
+      glow.scale.set(1.25, 1.25, 1); glow.position.y = 1.35;
       g.add(crystal, ring, glow);
       g.userData = { crystal, ring, glow, baseY: y };
       this.root.add(g);
@@ -450,6 +452,8 @@ export class World {
         g.visible = false;
         this.root.add(g);
         list.push(g);
+        g.userData.npcId = npc.id;
+        this.npcById[npc.id] = g;
         this.interactables.push({ id: npc.id, kind: 'npc', chapter: c.id, x: base.x, z: base.z, r: 2.8, label: `${npc.name} · ${npc.title}`, active: true, npc });
       });
       this.npcGroups[c.id] = list;
@@ -664,6 +668,19 @@ export class World {
       this.weather.visible = true;
     }
     this.refreshChests();
+  }
+
+  syncQuestNPC(q, step) {
+    if (!q || !step || step.type !== 'talk' || !step.marker) return;
+    const g = this.npcById[step.target];
+    if (!g || !g.visible) return;
+    const key = `${step.target}:${step.marker.x}:${step.marker.z}`;
+    if (this._npcKey === key) return;
+    this._npcKey = key;
+    const y = heightAt(step.marker.x, step.marker.z);
+    g.position.set(step.marker.x, y, step.marker.z);
+    const it = this.interactables.find(i => i.kind === 'npc' && i.id === step.target);
+    if (it) { it.x = step.marker.x; it.z = step.marker.z; }
   }
 
   nearestInteractable(x, z, maxR = 3.2) {

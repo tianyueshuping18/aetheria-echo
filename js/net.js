@@ -3,9 +3,10 @@
 import { bus } from './util.js';
 
 const BROKERS = [
-  'wss://broker.hivemq.com:8884/mqtt',
-  'wss://broker.emqx.io:8084/mqtt',
-  'wss://test.mosquitto.org:8081/mqtt',
+  { url: 'wss://broker.emqx.io:8084/mqtt', proto: 'mqtt' },
+  { url: 'wss://broker.hivemq.com:8884/mqtt', proto: null },
+  { url: 'wss://mqtt.eclipseprojects.io/mqtt', proto: 'mqtt' },
+  { url: 'wss://test.mosquitto.org:8081/mqtt', proto: null },
 ];
 const ICE = {
   iceServers: [
@@ -46,20 +47,20 @@ export class MqttWS {
   }
   async connect(timeout = 5000) {
     let lastErr = null;
-    for (const url of BROKERS) {
+    for (const b of BROKERS) {
       try {
-        await this._open(url, timeout);
-        this.url = url;
-        return url;
+        await this._open(b.url, timeout, b.proto);
+        this.url = b.url;
+        return b.url;
       } catch (e) { lastErr = e; }
     }
     throw lastErr || new Error('no broker');
   }
-  _open(url, timeout) {
+  _open(url, timeout, proto) {
     return new Promise((resolve, reject) => {
       let done = false;
       let ws;
-      try { ws = new WebSocket(url); } catch (e) { reject(e); return; }
+      try { ws = proto ? new WebSocket(url, proto) : new WebSocket(url); } catch (e) { reject(e); return; }
       ws.binaryType = 'arraybuffer';
       const timer = setTimeout(() => { if (!done) { done = true; try { ws.close(); } catch {} reject(new Error('mqtt timeout')); } }, timeout);
       ws.onopen = () => {
@@ -86,7 +87,7 @@ export class MqttWS {
         this.connected = true;
         this.pingTimer = setInterval(() => {
           try { this.ws.send(new Uint8Array([0xC0, 0])); } catch {}
-        }, 25000);
+        }, 12000);
         resolve(url);
       };
     });
@@ -162,9 +163,14 @@ export const net = {
   mqtt: null,
   onMessage: null,
   _timers: [],
+  logs: [],
   _iceBuf: [],
   _remoteSet: false,
+  _answered: false,
+  _offering: false,
+  _offerSdp: null,
 
+  _log(x, y) { this.logs.push([Math.round(performance.now()), x, y]); if (this.logs.length > 200) this.logs.shift(); },
   _emit(status, extra = {}) {
     this.status = status;
     bus.emit('net:status', { status, room: this.room, isHost: this.isHost, ...extra });
@@ -205,21 +211,28 @@ export const net = {
     this._bindDC(dc);
     this._bindPC(pc);
     this._offer = async () => {
-      if (!this.pc || this.pc.signalingState === 'closed' || this.status === 'online') return;
+      if (!this.pc || this.pc.signalingState === 'closed' || this.status === 'online' || this._offering || this._answered || this._offerSdp) return;
+      this._offering = true;
       try {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        this._pub({ t: 'offer', from: this.id, sdp: pc.localDescription });
+        await this._gather(pc, 1400);
+        this._offerSdp = pc.localDescription;
+        this._pub({ t: 'offer', from: this.id, sdp: this._offerSdp });
+        this._log('offer-sent');
       } catch (e) { console.warn('[net] offer', e); }
+      finally { this._offering = false; }
     };
     // 等客户端 hello；同时定时重发，避免订阅时序
-    this._timer(async () => { if (this.status === 'connecting') await this._offer(); }, 3500);
+    this._timer(async () => { if (this.status === 'connecting' && !this._offerSdp) await this._offer(); }, 1500);
+    this._timer(() => { if (this.status === 'online' || this._answered) return; if (this._offerSdp) this._pub({ t: 'offer', from: this.id, sdp: this._offerSdp }); }, 4500);
+    this._timer(() => { if (this.status === 'online' || this._answered) return; this._pub({ t: 'offer', from: this.id, sdp: this._offerSdp }); }, 7000);
     this._timer(() => {
       if (this.status === 'connecting') {
-        this._emit('error', { error: '没有收到应答' });
+        this._emit('error', { error: '房间无人加入（已超时）' });
         this.close();
       }
-    }, 12000);
+    }, 90000);
     return { ok: true, room: this.room };
   },
 
@@ -247,7 +260,7 @@ export const net = {
     }, 2500);
     this._timer(() => {
       if (this.status === 'connecting') {
-        this._emit('error', { error: '房间无应答' });
+        this._emit('error', { error: '房间无应答（信令超时）' });
         this.close();
       }
     }, 12000);
@@ -265,6 +278,7 @@ export const net = {
       if (ev.candidate) this._pub({ t: 'ice', from: this.id, to: this.isHost ? this.clientId : this.hostId, candidate: ev.candidate });
     };
     pc.onconnectionstatechange = () => {
+      this._log('pc-state', pc.connectionState);
       if (!this.pc) return;
       if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
         if (this.status === 'online') this._emit('off', { error: '连接断开' });
@@ -275,6 +289,7 @@ export const net = {
   _bindDC(dc) {
     this.dc = dc;
     dc.onopen = () => {
+      this._log('dc-open');
       this.status = 'online';
       this._clearTimers();
       this._pub({ t: 'hello', from: this.id, name: '旅者', ready: true });
@@ -304,6 +319,7 @@ export const net = {
   },
 
   _incoming(text) {
+    try { const m = JSON.parse(text); this._log('in', m.t + ':' + m.from); } catch {}
     let msg = null;
     try { msg = JSON.parse(text); } catch { return; }
     if (!msg || msg.from === this.id) return;
@@ -312,22 +328,33 @@ export const net = {
     if (this.isHost) {
       if (msg.t === 'hello') {
         this.clientId = msg.from;
-        if (this.status !== 'online') this._offer && this._offer();
+        if (this.status !== 'online' && !this._answered) {
+          if (this._offerSdp) this._pub({ t: 'offer', from: this.id, sdp: this._offerSdp });
+          else this._offer && this._offer();
+        }
         return;
       }
       if (msg.t === 'answer') {
         this.clientId = msg.from;
         this.hostId = this.id;
-        this._setRemote({ type: 'answer', sdp: msg.sdp }).catch(() => {});
+        this._answered = true;
+        this._setRemote(msg.sdp).catch(e => console.warn('[net] answer', e));
         return;
       }
     } else {
       if (msg.t === 'offer') {
         this.hostId = msg.from;
+        if (this._answered) return;
+        this._answered = true;
+        if (this._helloRepeat) { clearInterval(this._helloRepeat); this._helloRepeat = null; }
+        this._log('got-offer');
         this._setRemote(msg.sdp).then(async () => {
+          this._log('remote-set');
           const answer = await this.pc.createAnswer();
           await this.pc.setLocalDescription(answer);
+          await this._gather(this.pc, 1400);
           this._pub({ t: 'answer', from: this.id, to: this.hostId, sdp: this.pc.localDescription });
+          this._log('answer-sent');
         }).catch(e => console.warn('[net] offer', e));
         return;
       }
@@ -336,6 +363,16 @@ export const net = {
       if (!this._remoteSet) { this._iceBuf.push(msg.candidate); return; }
       this.pc.addIceCandidate(msg.candidate).catch(() => {});
     }
+  },
+
+  _gather(pc, ms = 1200) {
+    if (!pc || pc.iceGatheringState === 'complete') return Promise.resolve();
+    return new Promise(resolve => {
+      let done = false;
+      const fin = () => { if (done) return; done = true; clearTimeout(t); resolve(); };
+      const t = setTimeout(fin, ms);
+      pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') fin(); });
+    });
   },
 
   async _setRemote(desc) {
@@ -366,7 +403,7 @@ export const net = {
     try { this.pc && this.pc.close(); } catch {}
     try { this.mqtt && this.mqtt.close(); } catch {}
     this.dc = null; this.pc = null; this.mqtt = null;
-    this._remoteSet = false; this._iceBuf = [];
+    this._remoteSet = false; this._iceBuf = []; this._answered = false; this._offering = false; this._offerSdp = null;
     if (this.status !== 'off') this._emit('off');
     this.status = 'off'; this.room = ''; this.isHost = false;
   },

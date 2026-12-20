@@ -292,6 +292,36 @@ test('方碑/宝箱/Boss 计数独立', () => {
   assert(state.quests.chapter === 2, 'chapter unlock');
 });
 
+test('四章 16 幕可顺序通关（累计计数不卡死）', () => {
+  resetSave();
+  let guard = 0;
+  const seen = [];
+  while (state.quests.completed.length < 16 && guard++ < 400) {
+    const q = currentQuest();
+    if (!q) { ensureQuest(); if (!currentQuest()) break; continue; }
+    const st = questStep(q);
+    if (!st) { checkQuest(); continue; }
+    const key = `c${q.chapter}:${st.type}:${st.target}`;
+    state.quests.counters[key] = (state.quests.counters[key] || 0) + (st.n || 1);
+    checkQuest();
+    if (!seen.includes(q.id)) seen.push(q.id);
+  }
+  assert(state.quests.completed.length === 16, `completed ${state.quests.completed.length}/16`);
+  assert(seen.length === 16, `quests seen ${seen.length}`);
+  assert(state.quests.chapter === 4, 'chapter=' + state.quests.chapter);
+  for (let ch = 1; ch <= 4; ch++) {
+    const done = QUESTS.filter(q => q.chapter === ch && state.quests.completed.includes(q.id)).length;
+    assert(done === 4, `chapter ${ch} done ${done}`);
+  }
+});
+test('Boss 击杀解锁下一章', () => {
+  resetSave();
+  state.quests.chapter = 1;
+  defeatBoss(1);
+  assert(state.quests.chapter === 2, 'chapter=' + state.quests.chapter);
+  assert(state.world.bosses.includes(1), 'boss flag');
+});
+
 console.log('\n▶ 存档');
 test('默认档字段齐全', () => {
   const s = migrateSave(null);

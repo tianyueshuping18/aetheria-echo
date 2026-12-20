@@ -77,7 +77,7 @@ function chromeArgs({ port, width, height, headless, profile, mobile }) {
     '--disable-background-timer-throttling',
     '--disable-backgrounding-occluded-windows',
     '--disable-renderer-backgrounding',
-    '--disable-features=Translate,MediaRouter,OptimizationHints,AcceptCHFrame',
+    '--disable-features=Translate,MediaRouter,OptimizationHints,AcceptCHFrame,WebRtcHideLocalIpsWithMdns',
     '--disable-sync',
     '--hide-scrollbars',
     '--mute-audio',

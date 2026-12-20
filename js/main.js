@@ -342,7 +342,7 @@ class Game {
     if (this.combat.boss && !this.combat.boss.dead) return;
     const p = this.combat.player;
     const d = Math.hypot(c.bossPos.x - p.x, c.bossPos.z - p.z);
-    if (d < 17) {
+    if (d < 9.5) {
       this.combat.spawnBoss(ch);
       this.ui.toast(`${c.boss.name} 苏醒 · 小心红圈`, 'boss');
       audio.play('boss', { volume: 0.7 });
@@ -373,6 +373,7 @@ class Game {
     }
     if (!this.ui.isModal()) {
       const input = this.buildInput(dt);
+      this.lastInput = input; this.updates = (this.updates || 0) + 1;
       const steps = Math.min(12, Math.max(1, Math.ceil(raw / 0.034)));
       const sdt = Math.min(0.4, raw) / steps;
       const still = { moveX: input.moveX, moveZ: input.moveZ, sprint: input.sprint, heavyHeld: input.heavyHeld, autoAim: true };
@@ -382,6 +383,7 @@ class Game {
       }
       this.updateInteraction();
       this.updateQuestGoto();
+      this.world.syncQuestNPC(currentQuest(), questStep());
       const ch = this.world.chapterAt(this.combat.player.x, this.combat.player.z);
       if (ch && ch !== this.currentChapter) this.enterChapter(ch);
       if (this.currentChapter) this.checkBoss();
@@ -489,7 +491,7 @@ class Game {
     if (net.isHost && this.netBossAcc > 0.15) {
       this.netBossAcc = 0;
       const b = this.combat.boss;
-      if (b && !b.dead) net.send({ t: 'boss', hp: b.hp, maxHP: b.maxHP, phase: b.phase, name: b.name });
+      if (b && !b.dead) net.send({ t: 'boss', hp: b.hp, maxHP: b.maxHP, phase: b.phase, name: b.name, x: b.x, z: b.z, chapter: b.chapter });
     }
   }
 
@@ -502,8 +504,9 @@ class Game {
         this.combat.rawDamage(this.combat.boss, Math.max(1, Math.round(msg.dmg || 1)), msg.elem || 'physical', false);
       }
     } else if (msg.t === 'boss' && !net.isHost) {
-      const b = this.combat.boss;
-      if (b) { b.hp = Math.min(b.hp, msg.hp); b.maxHP = msg.maxHP || b.maxHP; b.phase = msg.phase || b.phase; }
+      let b = this.combat.boss;
+      if (!b && msg.x != null) { b = this.combat.spawnBoss(msg.chapter || this.world.chapter, msg.x, msg.z); }
+      if (b) { b.hp = Math.min(b.hp, msg.hp); b.maxHP = msg.maxHP || b.maxHP; b.phase = msg.phase || b.phase; b.awake = true; }
     } else if (msg.t === 'bossDead' && !net.isHost) {
       const b = this.combat.boss;
       if (b && !b.dead) { b.hp = 0; this.combat.netClient = false; this.combat.killEnemy(b); this.combat.netClient = true; }
@@ -560,6 +563,9 @@ class Game {
       godMode(v = true) { game.combat.godMode = !!v; return game.combat.godMode; },
       spawnBoss(ch) { return game.combat.spawnBoss(+ch || game.world.chapter); },
       stats() { return { ...game.view.stats(), fps: game.fps, quality: game.effQuality, view: game.viewMode }; },
+      save() { save(); return true; },
+      setQuality(q) { game.setQuality(q); return game.effQuality; },
+      boss() { return game.combat.boss ? { hp: game.combat.boss.hp, maxHP: game.combat.boss.maxHP } : null; },
     };
     const AE = {
       game, view: this.view, world: this.world, combat: this.combat, ui: this.ui,
