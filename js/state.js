@@ -24,7 +24,7 @@ export function defaultSave() {
   weapons.w_dawn = { count: 0, refine: 1 };
   weapons.w_echo = { count: 0, refine: 1 };
   return {
-    v: SAVE_VERSION, app: '0.8.0', created: now(), updated: now(),
+    v: SAVE_VERSION, app: APP_VERSION, created: now(), updated: now(),
     player: { name: '旅者', level: 1, exp: 0, ascension: 0, mora: 24000, primogems: 6400, adventureExp: 0 },
     chars,
     party: ['jin', 'ji', 'you', 'yan'],
