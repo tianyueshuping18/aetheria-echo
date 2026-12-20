@@ -266,7 +266,7 @@ export class UI {
       this.el.bossName.textContent = snap.boss.name;
       this.el.bossFill.style.width = clamp(snap.boss.hp / snap.boss.maxHP * 100, 0, 100) + '%';
       this.el.bossPhase.textContent = snap.boss.staggerT > 0 ? `失衡 ${snap.boss.staggerT.toFixed(1)}s` : snap.boss.phase === 2 ? '二阶段 · 怒' : '一阶段';
-      if (this.el.bossPoiseFill) this.el.bossPoiseFill.style.width = clamp((snap.boss.poise || 0) / Math.max(1, snap.boss.poiseMax || 1) * 100, 0, 100) + '%';
+      if (this.el.bossPoiseFill) this.el.bossPoiseFill.style.width = (snap.boss.staggerT > 0 ? 0 : clamp((snap.boss.poise || 0) / Math.max(1, snap.boss.poiseMax || 1) * 100, 0, 100)) + '%';
     } else this.el.bossBar.classList.add('hidden');
     // 任务
     const q = currentQuest();
@@ -821,7 +821,9 @@ export class UI {
     this.el.bossLine.classList.remove('hidden');
     this.el.bossLine.classList.add('on');
     clearTimeout(this._bossLineT);
-    this._bossLineT = setTimeout(() => { this.el.bossLine.classList.remove('on'); setTimeout(() => this.el.bossLine.classList.add('hidden'), 500); }, 4200);
+    clearTimeout(this._bossLineHideT);
+    this._bossLineHideT = setTimeout(() => this.el.bossLine.classList.add('hidden'), 500);
+    this._bossLineT = setTimeout(() => { this.el.bossLine.classList.remove('on'); this._bossLineHideT = setTimeout(() => this.el.bossLine.classList.add('hidden'), 500); }, 4200);
   }
   hideBoss() { this.el.bossBar.classList.add('hidden'); }
 

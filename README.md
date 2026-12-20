@@ -34,6 +34,10 @@
 |---|---|
 | ![Boss](shots/04-boss.png) | ![角色](shots/07-closeup.png) |
 
+| 旅者特写 | 设置 / 账号 |
+|---|---|
+| ![旅者](shots/23-traveler-closeup.png) | ![设置](shots/20-settings-account.png) |
+
 | 祈愿 | 地图 |
 |---|---|
 | ![祈愿](shots/05-gacha.png) | ![地图](shots/08-map.png) |
