@@ -1,9 +1,9 @@
 # RESUME — Aetheria Echo
 
-> 任何时候新会话先读本文件；六节固定。最后更新：v1.2.1 / 2026-12-21 03:15。
+> 任何时候新会话先读本文件；六节固定。最后更新：v1.3.0 / 2026-12-21 03:25。
 
 ## 1. 当前版本
-`1.2.1`（唯一来源 `js/data.js` 的 `APP_VERSION`）
+`1.3.0`（唯一来源 `js/data.js` 的 `APP_VERSION`）
 线上：https://tianyueshuping18.github.io/aetheria-echo/
 本地：`node tools/serve.mjs 8787` 或 `python3 -m http.server 8787 --bind 127.0.0.1`
 
@@ -15,13 +15,13 @@
 - 账号：本地多账号（PIN SHA-256）创建/登录/自动保存；Google OAuth（GIS）+ Drive `appDataFolder` 下载/上传/双向同步；token 只在 sessionStorage；无 Client ID 时给明确提示。
 - 缓存：`sw.js` 缓存应用外壳，网络优先、断网回退；线上实测 `ae-v1.2.0` 缓存 + 离线重载成功。
 - 原有：4 章 16 幕 72 步任务、12 NPC、26+ 敌人、4 Boss、10 反应、祈愿保底、存档迁移、本地排行榜、2D/3D、WebRTC 房间码 co-op。
-- 回归：`node test/all.mjs` **39/39**；`node test/browser.mjs` **BROWSER OK**（桌面+手机，console error 0）；`node test/coop.mjs` **COOP OK**。
+- 回归：`node test/all.mjs` **40/40**；`node test/browser.mjs` **BROWSER OK**（桌面+手机，console error 0）；`node test/coop.mjs` **COOP OK**。
 - 文档：README、docs/controls|systems|story|qa|account、PROGRESS、复盘报告、20 张截图。
 
 ## 3. 未完成（按优先级）
 1. P1：真机（Android 中端）帧率实测；本机无 GPU。
 2. P1：Google 登录无 Client ID，未做实连；代码路径 + 配置文档已就绪。
-3. P1：Boss 机制深度（阶段台词、部位破坏、安全区）。
+3. P1：Boss 部位破坏/安全区机制（韧性、失衡与台词已完成）。
 4. P2：角色美术继续升级（头发片/衣摆/手指/表情）。
 5. P2：联机 TURN + 普通怪 host 权威。
 6. P2：后六章（主动砍到 4 章）。

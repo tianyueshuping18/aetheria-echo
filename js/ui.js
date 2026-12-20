@@ -59,6 +59,7 @@ export class UI {
       party: $('party'), hpFill: $('hp-fill'), hpText: $('hp-text'), staminaFill: $('stamina-fill'),
       energyFill: $('energy-fill'), playerName: $('player-name'), bossBar: $('boss-bar'),
       bossName: $('boss-name'), bossFill: $('boss-fill'), bossPhase: $('boss-phase'),
+      bossPoiseFill: $('boss-poise-fill'), bossLine: $('boss-line'), bossLineText: $('boss-line-text'), saveIndicator: $('save-indicator'),
       questTitle: $('quest-title'), questStep: $('quest-step'), questDist: $('quest-dist'),
       interact: $('interact-prompt'), interactLabel: $('interact-label'), fps: $('fps'),
       skillCd: $('cd-skill'), skillCdT: $('cd-skill-t'), burstCd: $('cd-burst'), burstCdT: $('cd-burst-t'),
@@ -205,6 +206,9 @@ export class UI {
     g.bus.on('boss:spawn', p => this.showBoss(p));
     g.bus.on('boss:end', () => this.hideBoss());
     g.bus.on('boss:phase', p => { if (this.el.bossPhase) this.el.bossPhase.textContent = p.phase === 2 ? '二阶段 · 怒' : '一阶段'; this.toast(`${p.name} 进入第二阶段`, 'boss'); });
+    g.bus.on('boss:stagger', p => { this.toast(`${p.name} 失衡 · 3 秒内伤害 +35%`, 'boss'); });
+    g.bus.on('boss:line', p => this.showBossLine(p));
+    g.bus.on('save', () => { this.el.saveIndicator.classList.add('show'); clearTimeout(this._saveT); this._saveT = setTimeout(() => this.el.saveIndicator.classList.remove('show'), 1100); });
     g.bus.on('net:status', p => this.onNetStatus(p));
     g.bus.on('quest:complete', p => {
       const r = p.rewards || {};
@@ -261,7 +265,8 @@ export class UI {
       this.el.bossBar.classList.remove('hidden');
       this.el.bossName.textContent = snap.boss.name;
       this.el.bossFill.style.width = clamp(snap.boss.hp / snap.boss.maxHP * 100, 0, 100) + '%';
-      this.el.bossPhase.textContent = snap.boss.phase === 2 ? '二阶段 · 怒' : '一阶段';
+      this.el.bossPhase.textContent = snap.boss.staggerT > 0 ? `失衡 ${snap.boss.staggerT.toFixed(1)}s` : snap.boss.phase === 2 ? '二阶段 · 怒' : '一阶段';
+      if (this.el.bossPoiseFill) this.el.bossPoiseFill.style.width = clamp((snap.boss.poise || 0) / Math.max(1, snap.boss.poiseMax || 1) * 100, 0, 100) + '%';
     } else this.el.bossBar.classList.add('hidden');
     // 任务
     const q = currentQuest();
@@ -809,6 +814,14 @@ export class UI {
     this.el.bossBar.classList.remove('hidden');
     this.el.bossName.textContent = p.name;
     this.el.bossFill.style.width = '100%';
+  }
+  showBossLine(p) {
+    if (!p || !p.text) return;
+    this.el.bossLineText.textContent = p.text;
+    this.el.bossLine.classList.remove('hidden');
+    this.el.bossLine.classList.add('on');
+    clearTimeout(this._bossLineT);
+    this._bossLineT = setTimeout(() => { this.el.bossLine.classList.remove('on'); setTimeout(() => this.el.bossLine.classList.add('hidden'), 500); }, 4200);
   }
   hideBoss() { this.el.bossBar.classList.add('hidden'); }
 

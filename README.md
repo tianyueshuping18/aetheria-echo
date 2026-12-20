@@ -83,7 +83,7 @@ python3 -m http.server 8787 --bind 127.0.0.1
 ## 测试
 
 ```bash
-node test/all.mjs        # 39 项纯逻辑回归：数据/反应/祈愿分布/养成/任务/存档/档案/高度场
+node test/all.mjs        # 40 项纯逻辑回归：数据/反应/祈愿分布/养成/任务/存档/档案/高度场
 node test/browser.mjs    # CDP 真浏览器：进入→移动→刷怪→攻击→面板→3D/2D→截图；桌面 + 手机
 node test/coop.mjs       # 双标签页 WebRTC co-op 实连
 ```

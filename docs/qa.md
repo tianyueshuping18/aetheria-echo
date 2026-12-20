@@ -4,7 +4,7 @@
 
 | 命令 | 结果 |
 |---|---|
-| `node test/all.mjs` | **39/39 通过** |
+| `node test/all.mjs` | **40/40 通过** |
 | `node test/browser.mjs` | **BROWSER OK**（桌面 9 项 + 移动段；console error 0） |
 | `node test/coop.mjs` | **COOP OK**（双标签页 WebRTC 实连，双方 online，远端角色/Boss HP 同步） |
 | `curl -I https://tianyueshuping18.github.io/aetheria-echo/` | **200** |
@@ -37,6 +37,7 @@
 ### 新增验收（v1.1.0）
 - 角色创建：男女两套旅者建模、名字进入存档、NPC 用名字称呼（CDP 实测「陶禾抬头看见你：『林渡，你来了。』」）。
 - 新手教程：桌面/手机自动识别，12 步；移动步实测自动进入「视角」；可跳过。
+- Boss：韧性条 + 破韧失衡 3s（伤害 +35%）、章节开场台词、阶段台词；CDP 实测 `staggerT≈2.33`、UI 韧性条与台词触发。
 - 设置：继续游戏 / 重置进度 / 新手教学 / 重新创建角色。
 - 本地账号：创建→改名/改资源→刷新→登录→存档恢复（CDP 实测 8888 原石与名字恢复）。
 - Google 登录：代码完成（GIS + Drive appDataFolder），无 Client ID，未做实连验证。
@@ -93,3 +94,4 @@ node test/coop.mjs
 | `shots/21-online-create.png` | 线上角色创建 |
 | `shots/22-online-tutorial.png` | 线上新手教程 |
 | `shots/23-traveler-closeup.png` | 旅者特写 |
+| `shots/24-boss-stagger.png` | Boss 失衡 / 韧性条 |

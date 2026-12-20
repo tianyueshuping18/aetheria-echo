@@ -137,6 +137,7 @@ export function save(force = false) {
   try {
     if (typeof localStorage !== 'undefined') localStorage.setItem(SAVE_KEY, text);
   } catch { /* 配额 / 隐私模式 */ }
+  busEmit('save', {});
   return text;
 }
 

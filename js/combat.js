@@ -1,6 +1,6 @@
 // Aetheria Echo — 战斗核心（纯逻辑：不 import three / DOM）
 import {
-  CHAR_BY_ID, ENEMY_BY_ID, REACTIONS, BOSS_BY_CHAPTER, CHAPTER_BY_ID,
+  CHAR_BY_ID, ENEMY_BY_ID, REACTIONS, BOSS_BY_CHAPTER, CHAPTER_BY_ID, BOSS_LORE,
 } from './data.js';
 import {
   state, charStats, addCharacterExp, activeCharId, switchActive, partyIds,
@@ -280,9 +280,9 @@ export class Combat {
     } else if (sk.type === 'dash') {
       p.x += Math.sin(dir) * 3.2; p.z += Math.cos(dir) * 3.2;
       const [cx, cz] = clampWorld(p.x, p.z); p.x = cx; p.z = cz;
-      for (const e of this.enemiesInRadius(p.x, p.z, 3.4)) this.damage(e, { atk: st.atk, mult, elem: c.elem, source: 'player' });
+      for (const e of this.enemiesInRadius(p.x, p.z, 3.4)) this.damage(e, { atk: st.atk, mult, elem: c.elem, source: 'player', poise: 14 });
     } else {
-      for (const e of this.enemiesInRadius(p.x, p.z, sk.radius)) this.damage(e, { atk: st.atk, mult, elem: c.elem, source: 'player' });
+      for (const e of this.enemiesInRadius(p.x, p.z, sk.radius)) this.damage(e, { atk: st.atk, mult, elem: c.elem, source: 'player', poise: 14 });
     }
     if (sk.heal) this.healPlayer(st.atk * sk.heal * 3 + p.maxHP * sk.heal * 0.35);
     if (sk.shield) this.addShield(st.atk * sk.shield * 2.2 + p.maxHP * 0.12);
@@ -409,7 +409,7 @@ export class Combat {
   }
 
   // ── 伤害 / 反应 ────────────────────────────────────────
-  damage(target, { atk = 0, mult = 1, elem = 'physical', crit = null, source = 'player', burst = false, heavy = false } = {}) {
+  damage(target, { atk = 0, mult = 1, elem = 'physical', crit = null, source = 'player', burst = false, heavy = false, poise = 0 } = {}) {
     if (!target || target.dead) return 0;
     const st = source === 'player' ? this.player.stats : null;
     const critRate = st ? st.critRate : 0.05;
@@ -423,6 +423,7 @@ export class Combat {
     if (target.resShred) defFactor *= 1 + target.resShred;
     dmg *= Math.max(0.15, defFactor);
     if (target.guard) dmg *= target.guard;
+    if (target.staggerT > 0) dmg *= 1.35;
     let reaction = null;
     if (elem !== 'physical') reaction = this.applyElement(target, elem);
     if (reaction) {
@@ -453,7 +454,7 @@ export class Combat {
       this.emit('reaction', { id: reaction.id, name: REACTIONS[reaction.id].name, x: target.x, y: target.y + 2.2, z: target.z, color: REACTIONS[reaction.id].color });
       this.audio?.play(reaction.id === 'overload' ? 'explosion' : reaction.id === 'burning' ? 'burn' : reaction.id === 'electrocharged' ? 'thunder' : 'cast', { volume: 0.35 });
     }
-    this.rawDamage(target, dmg, elem, isCrit, { reaction, burst, heavy });
+    this.rawDamage(target, dmg, elem, isCrit, { reaction, burst, heavy, poise: poise || (burst ? 34 : heavy ? 18 : 5) });
     return dmg;
   }
 
@@ -480,6 +481,7 @@ export class Combat {
     this.hitstop = Math.max(this.hitstop, target.boss ? 0.075 : 0.045);
     this.view?.cameraRig?.shake(0.06, 1.6);
     this.audio?.play(isCrit ? 'hitCrit' : 'hit', { volume: 0.3 });
+    if (target.boss && target.staggerT <= 0) this.addPoise(target, extra.poise || 3);
     if (target.hp <= 0) this.killEnemy(target);
   }
 
@@ -503,6 +505,20 @@ export class Combat {
     target.auraUntil = this.time + 6;
     target.lastReaction = id;
     return { id, mult, aura };
+  }
+
+  addPoise(e, n) {
+    if (!e.boss || e.dead || e.staggerT > 0) return;
+    e.poise = Math.max(0, (e.poise ?? e.poiseMax ?? 120) - n);
+    if (e.poise <= 0) {
+      e.poise = e.poiseMax || 120;
+      e.staggerT = 3.0;
+      e.action = null; e.actionT = 0; e.windup = 0;
+      this.emit('boss:stagger', { id: e.id, name: e.name, dur: 3 });
+      this.emit('vfx', { kind: 'bossPhase', x: e.x, y: e.y + 1, z: e.z, color: '#ffd98a' });
+      this.hitstop = Math.max(this.hitstop, 0.12);
+      this.audio?.play('hitCrit', { volume: 0.8 });
+    }
   }
 
   hurtPlayer(dmg) {
@@ -572,9 +588,14 @@ export class Combat {
       dead: false, deathT: 0, hitFlash: 0, cd: rand(0.5, 1.4), windup: 0, action: null, actionT: 0,
       phase: 1, chapter: opts.chapter || def.chapter || this.chapter, home: { x, z }, vx: 0, vz: 0,
       chargeT: 0, attackAnim: 0, shield: 0, awake: !def.boss, invuln: 0,
+      poiseMax: def.boss ? 120 : 0, poise: def.boss ? 120 : 0, staggerT: 0,
     };
     this.enemies.push(e);
-    if (e.boss) { this.boss = e; this.bossStartTime = this.time; }
+    if (e.boss) {
+      this.boss = e; this.bossStartTime = this.time;
+      const lore = BOSS_LORE[e.chapter];
+      this.emit('boss:line', { name: e.name, text: lore ? lore.intro : '碑下的东西醒了。', kind: 'intro' });
+    }
     return e;
   }
 
@@ -694,9 +715,16 @@ export class Combat {
   updateBoss(e, dt, d, dir) {
     const p = this.player;
     const now = this.time;
+    if (e.staggerT > 0) {
+      e.staggerT = Math.max(0, e.staggerT - dt);
+      e.y = heightAt(e.x, e.z);
+      if (e.staggerT === 0) { e.cd = 1.2; e.invuln = 0; }
+      return;
+    }
     if (e.phase === 1 && e.hp < e.maxHP * 0.5) {
       e.phase = 2; e.action = null; e.invuln = 1.6; e.cd = 1.4;
       this.emit('boss:phase', { id: e.id, phase: 2, name: e.name });
+      this.emit('boss:line', { name: e.name, text: (BOSS_LORE[e.chapter]?.phase) || '它认真起来了。', kind: 'phase' });
       this.emit('vfx', { kind: 'bossPhase', x: e.x, y: e.y + 2, z: e.z, color: '#ff9a6a' });
       this.view?.cameraRig?.shake(0.4, 7);
       this.audio?.play('boss', { volume: 0.7 });
@@ -800,7 +828,7 @@ export class Combat {
         z.next += z.tick;
         if (z.from === 'player') {
           for (const e of this.enemiesInRadius(z.x, z.z, z.r)) {
-            this.damage(e, { atk: z.dps, mult: 1, elem: z.elem, source: 'player', burst: true });
+            this.damage(e, { atk: z.dps, mult: 1, elem: z.elem, source: 'player', poise: 1 });
           }
         } else if (!p.dead && dist2(p.x, p.z, z.x, z.z) < z.r * z.r) {
           this.hurtPlayer(z.dps * 0.7);
@@ -868,7 +896,7 @@ export class Combat {
       projectiles: this.projectiles.map(b => ({ id: b.id, x: b.x, y: b.y, z: b.z, from: b.from, elem: b.elem, radius: b.radius })),
       zones: this.zones.map(z => ({ id: z.id, x: z.x, z: z.z, r: z.r, from: z.from, elem: z.elem, telegraph: z.telegraph, born: z.born, until: z.until })),
       lockId: this.lockTarget ? this.lockTarget.id : null,
-      boss: this.boss && this.boss.awake ? { id: this.boss.id, name: this.boss.name, hp: this.boss.hp, maxHP: this.boss.maxHP, phase: this.boss.phase } : null,
+      boss: this.boss && this.boss.awake ? { id: this.boss.id, name: this.boss.name, hp: this.boss.hp, maxHP: this.boss.maxHP, phase: this.boss.phase, poise: this.boss.poise, poiseMax: this.boss.poiseMax, staggerT: this.boss.staggerT } : null,
     };
   }
 }

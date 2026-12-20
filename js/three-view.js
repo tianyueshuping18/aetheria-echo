@@ -1108,6 +1108,7 @@ class EnemyView {
     } else this.body.rotation.z = damp(this.body.rotation.z, 0, 10, dt);
     const flash = s.hitFlash || 0;
     this.mat.emissive.setRGB(flash * 3, flash * 2.4, flash * 2);
+    this.group.rotation.z = s.staggerT > 0 ? Math.sin(this.t * 9) * 0.08 : damp(this.group.rotation.z, 0, 8, dt);
     if (s.dead) {
       this.group.rotation.z = damp(this.group.rotation.z, 1.2, 4, dt);
       this.group.position.y = s.y - Math.min(1, (this.t % 1)) * 0.1;

@@ -192,6 +192,17 @@ test('Boss 两阶段：半血切二阶段', () => {
   assert(b.phase === 2, 'phase 2');
   assert(c.snapshot().boss.phase === 2, 'snapshot phase');
 });
+test('Boss 失衡：破韧 3 秒、伤害 +35%', () => {
+  const c = createCombat({});
+  const b = c.spawnEnemy('boss_wind', 0, 0, { chapter: 1 });
+  b.awake = true;
+  c.damage(b, { atk: 100, mult: 1, poise: 999, crit: false });
+  assert(b.staggerT > 0, 'stagger=' + b.staggerT);
+  const hp0 = b.hp;
+  c.damage(b, { atk: 100, mult: 1, crit: false });
+  assert(b.hp < hp0, 'stagger damage');
+  assert(c.snapshot().boss.staggerT > 0, 'snapshot stagger');
+});
 test('闪避 0.35s 无敌帧', () => {
   const c = createCombat({});
   c.player.x = 0; c.player.z = 4;

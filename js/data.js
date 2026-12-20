@@ -2,7 +2,7 @@
 // 版本唯一来源；标题页 / 设置页从这里读。
 import { NPCS, DIALOGUES, QUESTS, SPAWNS, STORY, CHAPTER_INTRO } from './content.js';
 
-export const APP_VERSION = '1.2.1';
+export const APP_VERSION = '1.3.0';
 export const APP_NAME = 'AETHERIA ECHO';
 export const APP_SUB = '余响之环';
 
@@ -166,6 +166,12 @@ export const ENEMIES = [
 ];
 export const ENEMY_BY_ID = Object.fromEntries(ENEMIES.map(e => [e.id, e]));
 export const BOSS_BY_CHAPTER = { 1: 'boss_wind', 2: 'boss_rock', 3: 'boss_tide', 4: 'boss_ember' };
+export const BOSS_LORE = {
+  1: { epithet: '风蚀的残响', intro: '它曾是守碑人的影子。风把名字磨平后，影子替它站着。', phase: '风停了。它开始认真。' },
+  2: { epithet: '不会塌的石头', intro: '它守了三百年的桥，最后把自己守成了桥墩。', phase: '石头裂开，里面的年轮还在转。' },
+  3: { epithet: '水下的钟', intro: '钟响第七声时，湖底的东西睁开了眼。', phase: '潮水退了一寸。它在吸气。' },
+  4: { epithet: '灰里的王', intro: '赤王不是火。它是火熄灭后不肯散的那口气。', phase: '地火从裂缝里翻上来。' },
+};
 
 // ── 养成 ──────────────────────────────────────────────────
 export const LEVEL_CAP = [20, 40, 50, 60, 70, 80, 90];
