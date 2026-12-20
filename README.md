@@ -38,11 +38,15 @@
 |---|---|
 | ![祈愿](shots/05-gacha.png) | ![地图](shots/08-map.png) |
 
+| 角色创建 | 新手教程 |
+|---|---|
+| ![创建](shots/16-create-female.png) | ![教程](shots/18-tutorial.png) |
+
 | 手机横屏 | 竖屏拦截 |
 |---|---|
 | ![手机横屏](shots/10-mobile-landscape.png) | ![竖屏拦截](shots/11-mobile-portrait.png) |
 
-更多截图在 [`shots/`](shots/)，角色创建/教程/设置见 `shots/16..20`。
+更多截图在 [`shots/`](shots/)，角色创建/教程/设置/旅者特写见 `shots/16..23`。
 
 ## 怎么玩
 

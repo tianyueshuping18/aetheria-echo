@@ -292,8 +292,6 @@ export class CharacterRig {
     // 侧发
     this.add(new THREE.CapsuleGeometry(0.026, 0.16, 3, 6), hair, this.head, [-0.115, -0.055, 0.01], { rot: [0, 0, 0.1], outline: false });
     this.add(new THREE.CapsuleGeometry(0.026, 0.16, 3, 6), hair, this.head, [0.115, -0.055, 0.01], { rot: [0, 0, -0.1], outline: false });
-    const hi = new THREE.Color(hair).offsetHSL(0, 0.02, 0.12);
-    this.add(new THREE.CapsuleGeometry(0.008, 0.13, 2, 4), hi, this.head, [0.07, 0.07, 0.13], { rot: [0.2, 0, 0.45], outline: false });
     // 马尾
     this.tail = new THREE.Group(); this.tail.position.set(0, 0.06, -0.11); this.head.add(this.tail);
     this.tail.visible = !male;

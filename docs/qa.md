@@ -90,3 +90,6 @@ node test/coop.mjs
 | `shots/18-tutorial.png` | 桌面新手教程 |
 | `shots/19-tutorial-mobile.png` | 手机新手教程 |
 | `shots/20-settings-account.png` | 设置 / 账号 / 云存档 |
+| `shots/21-online-create.png` | 线上角色创建 |
+| `shots/22-online-tutorial.png` | 线上新手教程 |
+| `shots/23-traveler-closeup.png` | 旅者特写 |
