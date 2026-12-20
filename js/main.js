@@ -25,6 +25,7 @@ class Game {
     this.creating = false;
     this.creatingFromGame = false;
     this.previewGender = state.player.gender || 'female';
+    this.previewYaw = 0;
     this.tutorial = { active: false, step: 0, actions: {}, look: 0, delay: 0 };
     this.started = false;
     this.viewMode = state.settings.view === '2d' ? '2d' : '3d';
@@ -88,6 +89,7 @@ class Game {
     if (ch > 1 && c) this.combat.setPos(c.waypoint.x, c.waypoint.z + 2);
     else this.combat.setPos(0, 6);
     this.view.setActiveChar(CHAR_BY_ID[activeCharId()], activeCharId());
+    this.view.cameraRig.yaw = Math.PI; this.view.cameraRig.pitch = 0.24; this.view.cameraRig.dist = 5.6;
     this.enterChapter(ch, true);
     if (state.tutorial.done && !this.tutorial.active && !this.spawned.has('starter1')) {
       this.spawned.add('starter1');
@@ -281,6 +283,7 @@ class Game {
     this.creating = true;
     this.creatingFromGame = this.started;
     this.previewGender = state.player.gender || 'female';
+    this.previewYaw = 0;
     this.applyProfileDef();
     this.ui.showCreate();
     this.ui.el.panel.classList.add('hidden');
@@ -295,6 +298,7 @@ class Game {
       this.view.setActiveChar(CHAR_BY_ID.traveler, 'traveler');
       if (this.view.activeRig) this.view.activeRig.root.position.set(0, 2.4, 6);
     }
+    this.previewYaw = 0;
     this.view.cameraRig.yaw = 0;
     this.view.cameraRig.pitch = 0.04;
     this.view.cameraRig.dist = 3.1;
@@ -410,14 +414,14 @@ class Game {
     this.combat.setChapter(1);
     this.combat.enemies = [];
     this.combat.godMode = true;
-    this.combat.setPos(0, 6);
+    this.combat.setPos(0, 4.2);
     this.combat.player.rot = Math.PI;
     this.combat.player.energy = this.combat.player.energyMax;
     const dummy = this.combat.spawnEnemy('training_dummy', 2.6, 4.6, { chapter: 1 });
     if (dummy) { dummy.hp = 999999; dummy.maxHP = 999999; dummy.guard = 1; dummy.awake = true; }
     this.tutorial = {
       active: true, step: 0, device, actions: {}, look: 0, delay: 0,
-      startX: 0, startZ: 6, startActive: state.active,
+      startX: 0, startZ: 4.2, startActive: state.active,
     };
     state.tutorial.done = false;
     this.view.cameraRig.yaw = Math.PI;
@@ -599,6 +603,10 @@ class Game {
       this.autoQuality(dt);
     }
     if (this.ui.portrait) { this.clearEdges(); return; }
+    if (this.creating) {
+      this.previewYaw += dt * 0.12;
+      this.view.cameraRig.yaw = this.previewYaw;
+    }
     if (!this.started && !this.creating) {
       this.view.cameraRig.yaw += dt * 0.045;
       this.view.update(dt, this.lastSnap, { moving: 0 });

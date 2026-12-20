@@ -29,7 +29,7 @@ function rrect(g, x, y, w, h, r) {
   g.closePath();
 }
 
-function faceTexture(def) {
+function faceTexture(def, closed = false) {
   const male = def.gender === 'male';
   const c = document.createElement('canvas');
   c.width = 512; c.height = 160;
@@ -45,6 +45,11 @@ function faceTexture(def) {
   g.fillStyle = bg; g.fillRect(0, 0, 512, 160);
   // 眼白
   for (const cx of [150, 362]) {
+    if (closed) {
+      g.strokeStyle = line; g.lineWidth = 6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 52, 88); g.quadraticCurveTo(cx, 101, cx + 52, 88); g.stroke();
+      continue;
+    }
     g.fillStyle = '#fff8f2';
     g.beginPath(); g.ellipse(cx, 86, 68, 36, 0, 0, TAU); g.fill();
     // 虹膜
@@ -299,7 +304,11 @@ export class CharacterRig {
       this.add(new THREE.CapsuleGeometry(0.042 - i * 0.008, 0.16, 3, 6), hair, this.tail, [0, -0.08 - i * 0.14, -0.03 - i * 0.045], { rot: [0.25, 0, 0], outline: false });
     }
     // 脸
-    const faceMat = new THREE.MeshBasicMaterial({ map: faceTexture(d), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const faceOpen = faceTexture(d, false);
+    const faceClosed = faceTexture(d, true);
+    this.faceOpen = faceOpen; this.faceClosed = faceClosed;
+    this.blinkTimer = 2 + Math.random() * 3; this.blinkT = 0;
+    const faceMat = new THREE.MeshBasicMaterial({ map: faceOpen, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.095), faceMat);
     face.position.set(0, 0.002, 0.153);
     this.head.add(face);
@@ -483,6 +492,11 @@ export class CharacterRig {
       this.weaponGlow.material.opacity = 0.35 + Math.sin(t * 6) * 0.12;
     }
     if (this.face) this.face.visible = state !== 'dead';
+    if (this.face) {
+      this.blinkTimer -= dt;
+      if (this.blinkTimer <= 0) { this.face.material.map = this.faceClosed; this.face.material.needsUpdate = true; this.blinkT = 0.12; this.blinkTimer = 2.4 + Math.random() * 3.5; }
+      if (this.blinkT > 0) { this.blinkT -= dt; if (this.blinkT <= 0) { this.face.material.map = this.faceOpen; this.face.material.needsUpdate = true; } }
+    }
   }
 
   dispose() {
