@@ -132,7 +132,7 @@ export class World {
       uTop: { value: new THREE.Color('#6fb2dc') },
       uBottom: { value: new THREE.Color('#e0eee8') },
       uSun: { value: new THREE.Color('#fff2cf') },
-      uSunDir: { value: new THREE.Vector3(0.4, 0.55, 0.72).normalize() },
+      uSunDir: { value: new THREE.Vector3(0.35, 0.6, 0.55).normalize() },
     };
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
@@ -150,7 +150,7 @@ export class World {
     this.sky = new THREE.Mesh(geo, mat);
     this.sky.frustumCulled = false;
     this.root.add(this.sky);
-    this.scene.fog = new THREE.FogExp2(0xcfe6e2, 0.0075);
+    this.scene.fog = new THREE.FogExp2(0xcfe6e2, 0.0055);
 
     // 云：InstancedMesh
     const cloudGeo = new THREE.IcosahedronGeometry(1, 1);
@@ -176,7 +176,7 @@ export class World {
       uTime: { value: 0 },
       uDeep: { value: new THREE.Color('#2a6f86') },
       uShallow: { value: new THREE.Color('#79c8d8') },
-      uSunDir: { value: new THREE.Vector3(0.4, 0.55, 0.72).normalize() },
+      uSunDir: { value: new THREE.Vector3(0.35, 0.6, 0.55).normalize() },
       uSunCol: { value: new THREE.Color('#ffe8b8') },
     };
     const mat = new THREE.ShaderMaterial({
@@ -238,14 +238,21 @@ export class World {
         }`);
       grassMat.userData.shader = shader;
     };
-    const N = this.quality === 'low' ? 3500 : 8200;
+    const N = this.quality === 'low' ? 4200 : this.quality === 'medium' ? 9000 : 18000;
     this.grass = new THREE.InstancedMesh(blade, grassMat, N);
     this.grass.frustumCulled = false;
     const rng = makeRng(1337);
     const d = new THREE.Object3D();
     let n = 0;
-    for (let i = 0; i < N * 2 && n < N; i++) {
-      const x = (rng() - 0.5) * 430, z = (rng() - 0.5) * 430;
+    for (let i = 0; i < N * 3 && n < N; i++) {
+      let x, z;
+      if (n < N * 0.78) {
+        const c = CHAPTERS[(rng() * 4) | 0];
+        x = c.center.x + (rng() - 0.5) * 150;
+        z = c.center.z + (rng() - 0.5) * 150;
+      } else {
+        x = (rng() - 0.5) * 430; z = (rng() - 0.5) * 430;
+      }
       const h = heightAt(x, z);
       if (h < WATER_LEVEL + 0.25) continue;
       if (Math.abs(heightAt(x + 0.5, z) - h) > 0.55) continue;
@@ -350,10 +357,10 @@ export class World {
       );
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTexture(w.color), color: col, transparent: true, opacity: 0.55,
+        map: glowTexture(w.color), color: col, transparent: true, opacity: 0.38,
         blending: THREE.AdditiveBlending, depthWrite: false,
       }));
-      glow.scale.set(3.2, 3.2, 1); glow.position.y = 1.35;
+      glow.scale.set(1.9, 1.9, 1); glow.position.y = 1.35;
       g.add(crystal, ring, glow);
       g.userData = { crystal, ring, glow, baseY: y };
       this.root.add(g);
@@ -560,13 +567,13 @@ export class World {
     if (this.waterUniforms) {
       this.waterUniforms.uDeep.value.set(id === 4 ? '#5a3a30' : '#2a6f86');
     }
-    if (this.scene.fog) this.scene.fog.density = this.quality === 'low' ? 0.012 : 0.0075;
+    if (this.scene.fog) this.scene.fog.density = this.quality === 'low' ? 0.011 : this.quality === 'medium' ? 0.008 : 0.0055;
   }
 
   setQuality(q) {
     this.quality = q;
     if (this.grass) this.grass.count = Math.min(this.grass.instanceMatrix.count, q === 'low' ? 3200 : q === 'medium' ? 5600 : this.grass.instanceMatrix.count);
-    if (this.scene.fog) this.scene.fog.density = q === 'low' ? 0.013 : q === 'medium' ? 0.0095 : 0.0075;
+    if (this.scene.fog) this.scene.fog.density = q === 'low' ? 0.012 : q === 'medium' ? 0.0085 : 0.0055;
     this.refreshChests(true);
   }
 
@@ -584,7 +591,7 @@ export class World {
     // 天空跟随相机
     if (camera) {
       this.sky.position.copy(camera.position);
-      this.skyUniforms.uSunDir.value.copy(this.targetSky.sun).normalize();
+      this.skyUniforms.uSunDir.value.set(0.35, 0.6, 0.55).normalize();
     }
     // 颜色过渡
     const k = 1 - Math.exp(-0.8 * dt);

@@ -458,6 +458,7 @@ export class Combat {
   }
 
   rawDamage(target, dmg, elem, isCrit, extra = {}) {
+    dmg = Math.max(1, Math.round(dmg));
     if (target.shield > 0) {
       const absorb = Math.min(target.shield, dmg);
       target.shield -= absorb; dmg -= absorb;

@@ -6,10 +6,10 @@ export const WATER_LEVEL = 0.35;
 
 export const REGIONS = {
   c0: { id: 0, name: '回响原野', x: 0, z: 0, r: 60, color: '#7fae63' },
-  c1: { id: 1, name: '风起之野', x: -110, z: -90, r: 88, color: '#86b56a' },
-  c2: { id: 2, name: '苍岩台地', x: 90, z: -80, r: 86, color: '#b08a5c' },
-  c3: { id: 3, name: '墟海', x: -80, z: 100, r: 88, color: '#4e8f9c' },
-  c4: { id: 4, name: '熔风谷', x: 110, z: 100, r: 86, color: '#a05a45' },
+  c1: { id: 1, name: '风起之野', x: -110, z: -90, r: 88, color: '#8fbf6d' },
+  c2: { id: 2, name: '苍岩台地', x: 90, z: -80, r: 86, color: '#c09058' },
+  c3: { id: 3, name: '墟海', x: -80, z: 100, r: 88, color: '#4e9aa8' },
+  c4: { id: 4, name: '熔风谷', x: 110, z: 100, r: 86, color: '#b06048' },
 };
 
 const regionList = Object.values(REGIONS);

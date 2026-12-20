@@ -241,7 +241,7 @@ export class CharacterRig {
     const hairCap = this.add(new THREE.SphereGeometry(0.136, 18, 12, 0, TAU, 0, 1.95), hair, this.head, [0, 0.015, -0.004], { outline: false });
     hairCap.scale.set(1, 0.96, 1.02);
     for (let i = 0; i < 3; i++) {
-      this.add(new THREE.ConeGeometry(0.045, 0.13, 6), hair, this.head, [-0.075 + i * 0.075, 0.055, 0.105], { rot: [1.35, 0, i === 0 ? 0.2 : i === 2 ? -0.2 : 0], outline: false });
+      this.add(new THREE.ConeGeometry(0.045, 0.13, 6), hair, this.head, [-0.075 + i * 0.075, 0.072, 0.098], { rot: [1.35, 0, i === 0 ? 0.2 : i === 2 ? -0.2 : 0], outline: false });
     }
     // 侧发
     this.add(new THREE.CapsuleGeometry(0.026, 0.16, 3, 6), hair, this.head, [-0.115, -0.055, 0.01], { rot: [0, 0, 0.1], outline: false });
@@ -254,7 +254,7 @@ export class CharacterRig {
     // 脸
     const faceMat = new THREE.MeshBasicMaterial({ map: faceTexture(d), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.075), faceMat);
-    face.position.set(0, 0.002, 0.119);
+    face.position.set(0, 0.002, 0.133);
     this.head.add(face);
     this.face = face;
 
@@ -533,7 +533,7 @@ export class ThreeView {
     pgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     pgeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     pgeo.setDrawRange(0, 0);
-    const pmat = new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+    const pmat = new THREE.PointsMaterial({ size: 0.13, map: this.shared.glow, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, alphaTest: 0.01 });
     this.particleMesh = new THREE.Points(pgeo, pmat);
     this.particleMesh.frustumCulled = false;
     this.scene.add(this.particleMesh);
@@ -863,7 +863,7 @@ export class ThreeView {
     if (!slot) return;
     slot.life = 0.85; slot.max = 0.85;
     slot.x = p.x; slot.y = p.y; slot.z = p.z; slot.vy = 1.6;
-    slot.text = (p.crit ? '✦ ' : '') + p.dmg;
+    slot.text = String(p.dmg);
     slot.cls = 'dmg-num ' + (p.crit ? 'crit ' : '') + (p.kind === 'burst' ? 'burst ' : '') + (p.reaction ? 'reaction' : '');
     slot.el.className = slot.cls;
     slot.el.textContent = slot.text;
@@ -998,12 +998,23 @@ class EnemyView {
     aura.rotation.x = -Math.PI / 2; aura.position.y = 0.06;
     this.aura = aura; this.group.add(aura);
     if (def.boss) {
-      const hornMat = new THREE.MeshToonMaterial({ color: 0xd8c8a0, gradientMap: shared.ramp });
+      const trim = new THREE.MeshToonMaterial({ color: new THREE.Color(def.color || '#b08a5c').multiplyScalar(0.55), gradientMap: shared.ramp });
+      const stone = new THREE.MeshToonMaterial({ color: 0x6a6258, gradientMap: shared.ramp });
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.55, 0.62), stone);
+      head.position.set(0, 2.35, 0.12); this.group.add(head);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.1, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(def.color || '#ff8a5a') }));
+      visor.position.set(0, 2.38, 0.45); this.group.add(visor);
       for (const sx of [-1, 1]) {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.8, 5), hornMat);
-        horn.position.set(0.55 * sx, 2.4, 0.1); horn.rotation.z = 0.3 * sx;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.95, 0.36), stone);
+        arm.position.set(0.78 * sx, 1.42, 0); arm.rotation.z = 0.08 * sx; this.group.add(arm);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.55, 0.42), trim);
+        leg.position.set(0.26 * sx, 0.3, 0); this.group.add(leg);
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.95, 5), new THREE.MeshToonMaterial({ color: 0xd8c8a0, gradientMap: shared.ramp }));
+        horn.position.set(0.46 * sx, 2.8, 0.1); horn.rotation.z = 0.35 * sx;
         this.group.add(horn);
       }
+      const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(def.color || '#ff8a5a'), transparent: true, opacity: 0.9 }));
+      core.position.set(0, 1.55, 0.42); this.group.add(core); this.core = core;
       const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.06, 5, 40), new THREE.MeshBasicMaterial({ color: 0xff8a5a, transparent: true, opacity: 0.45 }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1; this.group.add(ring);
       this.ring = ring;
@@ -1032,6 +1043,7 @@ class EnemyView {
     this.aura.rotation.z += dt * 1.5;
     this.aura.material.opacity = 0.35 + Math.sin(this.t * 2) * 0.15;
     if (this.ring) this.ring.rotation.z += dt * 0.4;
+    if (this.core) this.core.rotation.y += dt * 2;
   }
 
   dispose() {

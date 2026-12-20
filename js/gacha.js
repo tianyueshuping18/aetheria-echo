@@ -41,14 +41,14 @@ function applyWeapon(def, rarity, out) {
   out.push({ kind: 'weapon', id: def.id, name: def.name, rarity: def.rarity || rarity, isNew: false });
 }
 
-function rollFive(bannerId, rng) {
+function rollFive(bannerId) {
   const b = BANNERS[bannerId];
   if (bannerId === 'limited') {
     if (state.pity.guaranteed) {
       state.pity.guaranteed = false;
       return CHAR_BY_ID[pick(b.five)];
     }
-    if (rng() < GACHA.limitedChance) {
+    if (Math.random() < GACHA.limitedChance) {
       return CHAR_BY_ID[pick(b.five)];
     }
     state.pity.guaranteed = true;
