@@ -1,5 +1,5 @@
 // Aetheria Echo — 离线缓存（网络优先，断网回退缓存）
-const V = 'ae-v1.2.0';
+const V = 'ae-v1.2.1';
 const CORE = [
   './', './index.html', './styles.css', './manifest.webmanifest', './assets/icon.svg',
   './vendor/three.module.min.js',

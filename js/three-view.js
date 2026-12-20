@@ -71,8 +71,8 @@ function faceTexture(def) {
   g.strokeStyle = 'rgba(120,80,80,.55)'; g.lineWidth = 3;
   g.beginPath(); g.moveTo(256, 104); g.lineTo(250, 114); g.stroke();
   // 嘴
-  g.strokeStyle = male ? '#8a4a4a' : '#9a5a62'; g.lineWidth = male ? 5 : 4;
-  g.beginPath(); g.moveTo(232, 134); g.quadraticCurveTo(256, male ? 138 : 142, 280, 134); g.stroke();
+  g.strokeStyle = male ? '#8a4a4a' : '#9a5a62'; g.lineWidth = male ? 3.2 : 2.8;
+  g.beginPath(); g.moveTo(244, 134); g.quadraticCurveTo(256, male ? 136 : 139, 268, 134); g.stroke();
   // 腮红（男性更淡）
   for (const cx of [100, 412]) {
     const rg = g.createRadialGradient(cx, 118, 2, cx, 118, 36);
@@ -218,10 +218,14 @@ export class CharacterRig {
     this.chest = new THREE.Group(); this.chest.position.y = 0.15; this.spine.add(this.chest);
     // 领口 / 腰带
     this.add(new THREE.CylinderGeometry(0.11, 0.15, 0.08, 8), accent, this.chest, [0, 0.29, 0], { outline: false });
+    for (const side of [-1, 1]) {
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.24, 0.012), this.makeMat(accent));
+      trim.position.set(0.075 * side, 0.16, 0.198); trim.rotation.z = 0.32 * side; this.chest.add(trim); this.parts.push(trim);
+    }
     this.add(new THREE.CylinderGeometry(0.14, 0.14, 0.045, 8), accent, this.spine, [0, -0.02, 0], { outline: false });
     if (d.id === 'traveler') {
       const em = new THREE.Mesh(new THREE.OctahedronGeometry(0.035, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(accent) }));
-      em.position.set(0, 0.20, 0.155); this.chest.add(em); this.parts.push(em);
+      em.position.set(0, 0.20, 0.204); this.chest.add(em); this.parts.push(em);
     }
     if (!male) {
       const coat = new THREE.Mesh(
@@ -272,9 +276,9 @@ export class CharacterRig {
     this.neck = new THREE.Group(); this.neck.position.y = 0.30; this.chest.add(this.neck);
     this.add(new THREE.CylinderGeometry(0.035, 0.04, 0.07, 6), skin, this.neck, [0, 0.02, 0], { outline: false });
     this.head = new THREE.Group(); this.head.position.y = 0.12; this.neck.add(this.head);
-    this.add(new THREE.SphereGeometry(0.13, 20, 16), skin, this.head, [0, 0, 0]);
+    this.add(new THREE.SphereGeometry(0.135, 20, 16), skin, this.head, [0, 0, 0]);
     // 发
-    const hairCap = this.add(new THREE.SphereGeometry(0.142, 18, 12, 0, TAU, 0, male ? 2.15 : 1.95), hair, this.head, [0, 0.015, -0.004], { outline: false });
+    const hairCap = this.add(new THREE.SphereGeometry(0.147, 18, 12, 0, TAU, 0, male ? 2.15 : 1.95), hair, this.head, [0, 0.015, -0.004], { outline: false });
     hairCap.scale.set(1, 0.96, 1.02);
     for (let i = 0; i < 3; i++) {
       const tuft = this.add(new THREE.SphereGeometry(0.055, 8, 6), hair, this.head, [-0.075 + i * 0.075, 0.075, 0.104], { outline: false });
@@ -288,6 +292,8 @@ export class CharacterRig {
     // 侧发
     this.add(new THREE.CapsuleGeometry(0.026, 0.16, 3, 6), hair, this.head, [-0.115, -0.055, 0.01], { rot: [0, 0, 0.1], outline: false });
     this.add(new THREE.CapsuleGeometry(0.026, 0.16, 3, 6), hair, this.head, [0.115, -0.055, 0.01], { rot: [0, 0, -0.1], outline: false });
+    const hi = new THREE.Color(hair).offsetHSL(0, 0.02, 0.12);
+    this.add(new THREE.CapsuleGeometry(0.008, 0.13, 2, 4), hi, this.head, [0.07, 0.07, 0.13], { rot: [0.2, 0, 0.45], outline: false });
     // 马尾
     this.tail = new THREE.Group(); this.tail.position.set(0, 0.06, -0.11); this.head.add(this.tail);
     this.tail.visible = !male;
@@ -297,7 +303,7 @@ export class CharacterRig {
     // 脸
     const faceMat = new THREE.MeshBasicMaterial({ map: faceTexture(d), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.095), faceMat);
-    face.position.set(0, 0.002, 0.149);
+    face.position.set(0, 0.002, 0.153);
     this.head.add(face);
     this.face = face;
 
@@ -385,6 +391,7 @@ export class CharacterRig {
     if (state === 'idle') {
       bodyY = Math.sin(t * 2.0) * 0.008;
       armLX = Math.sin(t * 2.0) * 0.03; armRX = -Math.sin(t * 2.0) * 0.03;
+      elLX = -0.16; elRX = -0.16;
       headY = Math.sin(t * 0.8) * 0.06;
       torsoX = 0.02;
       capeX = 0.12 + Math.sin(t * 1.4) * 0.03;

@@ -345,6 +345,7 @@ class Game {
     }
     save();
     this.view.rebuildChar('traveler');
+    this.ui.buildParty(true);
     this.creating = false;
     this.ui.hideCreate();
     this.view.setPreviewLight(false);
