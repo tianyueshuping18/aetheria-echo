@@ -4,7 +4,7 @@
 
 | 命令 | 结果 |
 |---|---|
-| `node test/all.mjs` | **41/41 通过** |
+| `node test/all.mjs` | **42/42 通过** |
 | `node test/browser.mjs` | **BROWSER OK**（桌面 9 项 + 移动段；console error 0） |
 | `node test/coop.mjs` | **COOP OK**（双标签页 WebRTC 实连，双方 online，远端角色/Boss HP 同步） |
 | `curl -I https://tianyueshuping18.github.io/aetheria-echo/` | **200** |
@@ -39,6 +39,7 @@
 - 新手教程：桌面/手机自动识别，12 步；移动步实测自动进入「视角」；可跳过。
 - Boss：韧性条 + 破韧失衡 3s（伤害 +35%）、章节开场台词、阶段台词；CDP 实测 `staggerT≈2.33`、UI 韧性条与台词触发。
 - 磐岩守望者岩落：5 个红圈 + 1 个绿圈安全区，绿圈内免伤；Node 测试与 CDP 截图均验证。
+- 石柱：Boss 场地 5 根石柱，玩家会被推出、双方投射物会被石柱挡住；Node 测试验证。
 - 设置：继续游戏 / 重置进度 / 新手教学 / 重新创建角色。
 - 本地账号：创建→改名/改资源→刷新→登录→存档恢复（CDP 实测 8888 原石与名字恢复）。
 - Google 登录：代码完成（GIS + Drive appDataFolder），无 Client ID，未做实连验证。

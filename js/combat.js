@@ -146,6 +146,7 @@ export class Combat {
     p.z += mz * speed * dt;
     const [cx, cz] = clampWorld(p.x, p.z);
     p.x = cx; p.z = cz;
+    this.resolvePillars();
     if (len > 0.08 && p.attackT <= 0) p.rot = dampAngle(p.rot, Math.atan2(mx, mz), 14, dt);
     const ground = heightAt(p.x, p.z);
     if (!p.grounded || p.vy > 0) {
@@ -175,6 +176,16 @@ export class Combat {
     }
     if (ground - p.y > 1.4 && p.grounded) {
       p.x -= mx * speed * dt; p.z -= mz * speed * dt;
+    }
+  }
+
+  resolvePillars() {
+    const p = this.player;
+    for (const o of this.world?.pillars || []) {
+      const dx = p.x - o.x, dz = p.z - o.z;
+      const d = Math.hypot(dx, dz);
+      const min = (o.r || 1) + 0.42;
+      if (d < min && d > 0.0001) { p.x = o.x + dx / d * min; p.z = o.z + dz / d * min; }
     }
   }
 
@@ -279,7 +290,7 @@ export class Combat {
       });
     } else if (sk.type === 'dash') {
       p.x += Math.sin(dir) * 3.2; p.z += Math.cos(dir) * 3.2;
-      const [cx, cz] = clampWorld(p.x, p.z); p.x = cx; p.z = cz;
+      const [cx, cz] = clampWorld(p.x, p.z); p.x = cx; p.z = cz; this.resolvePillars();
       for (const e of this.enemiesInRadius(p.x, p.z, 3.4)) this.damage(e, { atk: st.atk, mult, elem: c.elem, source: 'player', poise: 14 });
     } else {
       for (const e of this.enemiesInRadius(p.x, p.z, sk.radius)) this.damage(e, { atk: st.atk, mult, elem: c.elem, source: 'player', poise: 14 });
@@ -333,7 +344,7 @@ export class Combat {
     p.iframe = 0.35; p.dodgeCd = 0.55; p.dodgeT = 0.28;
     const dir = (input.moveX || input.moveZ) ? Math.atan2(input.moveX, input.moveZ) : p.rot;
     p.x += Math.sin(dir) * 2.4; p.z += Math.cos(dir) * 2.4;
-    const [cx, cz] = clampWorld(p.x, p.z); p.x = cx; p.z = cz;
+    const [cx, cz] = clampWorld(p.x, p.z); p.x = cx; p.z = cz; this.resolvePillars();
     this.audio?.play('glide', { volume: 0.35 });
     this.emit('vfx', { kind: 'dodge', x: p.x, y: p.y + 0.8, z: p.z, color: '#dff4ff' });
     return true;
@@ -805,8 +816,12 @@ export class Combat {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const b = this.projectiles[i];
       b.life -= dt;
+      const px = b.x, pz = b.z;
       b.x += b.vx * dt; b.z += b.vz * dt; b.y += b.vy * dt;
       let gone = b.life <= 0;
+      for (const o of this.world?.pillars || []) {
+        if (this.segDist2(px, pz, b.x, b.z, o.x, o.z) < Math.pow((o.r || 1) + 0.35, 2)) { gone = true; break; }
+      }
       if (b.from === 'player') {
         for (const e of this.enemies) {
           if (e.dead || b.hit.has(e.id)) continue;
@@ -850,6 +865,16 @@ export class Combat {
         }
       }
     }
+  }
+
+  segDist2(ax, az, bx, bz, cx, cz) {
+    const vx = bx - ax, vz = bz - az;
+    const wx = cx - ax, wz = cz - az;
+    const len2 = vx * vx + vz * vz;
+    let t = len2 > 0 ? (wx * vx + wz * vz) / len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    const dx = ax + vx * t - cx, dz = az + vz * t - cz;
+    return dx * dx + dz * dz;
   }
 
   enemiesInRadius(x, z, r) {

@@ -217,6 +217,15 @@ test('磐岩 Boss 岩落生成安全区，绿圈内免伤', () => {
   c.update(1 / 60, {});
   assert(c.zones.some(z => z.safe), 'rockfall safe zone');
 });
+test('Boss 石柱阻挡玩家与投射物', () => {
+  const c = createCombat({ world: { pillars: [{ x: 0, z: 0, r: 1 }] } });
+  c.player.x = 0; c.player.z = 2;
+  c.resolvePillars();
+  assert(Math.hypot(c.player.x, c.player.z) >= 1.4, 'player pushed out');
+  c.spawnProjectile({ x: 0, y: 1, z: -3, vx: 0, vz: 12, dmg: 1, from: 'enemy' });
+  c.updateProjectiles(0.2);
+  assert(c.projectiles.length === 0, 'projectile blocked by pillar');
+});
 test('闪避 0.35s 无敌帧', () => {
   const c = createCombat({});
   c.player.x = 0; c.player.z = 4;

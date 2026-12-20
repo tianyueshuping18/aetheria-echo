@@ -72,6 +72,7 @@ export class World {
     this.npcGroups = {};
     this.npcById = {};
     this.altars = [];
+    this.pillars = [];
     this.grass = null; this.trees = null; this.rocks = null;
     this.weather = null;
     this.targetSky = { top: new THREE.Color('#8fc8e8'), bottom: new THREE.Color('#d8e8e0'), sun: new THREE.Color('#fff2d0'), fog: new THREE.Color('#cfe6e2') };
@@ -350,6 +351,7 @@ export class World {
         dp.scale.set(1, 0.9 + rngP() * 0.35, 1);
         dp.updateMatrix();
         pillars.setMatrixAt(pi++, dp.matrix);
+        this.pillars.push({ x, z, r: 1.0 });
       }
     }
     pillars.count = pi;
