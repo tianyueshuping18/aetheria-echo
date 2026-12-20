@@ -76,3 +76,4 @@ node test/coop.mjs
 | `shots/12-coop.png` | 双人联机 |
 | `shots/13-2d-view.png` | 2D 战术视图 |
 | `shots/14-menu-leaderboard.png` | 菜单 / 本地排行榜 / 存档 |
+| `shots/15-online.png` | 线上 v1.0.3 实机截图 |
