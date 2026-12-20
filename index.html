@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="screen-orientation" content="landscape">
+<meta name="x5-orientation" content="landscape">
+<meta name="full-screen" content="yes">
+<meta name="theme-color" content="#0e0a16">
+<meta name="description" content="Aetheria Echo · 余响之环：一个可以直接在浏览器里玩的 3D 动作 RPG。">
+<title>Aetheria Echo · 余响之环</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" aria-label="Aetheria Echo 3D view"></canvas>
+  <canvas id="gl2d" class="hidden" aria-label="Aetheria Echo 2D view"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <header id="hud-top">
+      <div id="loc">
+        <div id="chap-name">风起之野</div>
+        <div id="chap-sub">第一章 · 风从碑上来</div>
+      </div>
+      <div id="top-right">
+        <div class="res"><span class="res-icon gem">◇</span><span id="primogems">0</span></div>
+        <div class="res"><span class="res-icon mora">◉</span><span id="mora">0</span></div>
+        <button class="icon-btn" id="btn-map" title="地图 M">图</button>
+        <button class="icon-btn" id="btn-bag" title="背包 B">包</button>
+        <button class="icon-btn" id="btn-char" title="角色 C">角</button>
+        <button class="icon-btn" id="btn-gacha" title="祈愿 G">祈</button>
+        <button class="icon-btn" id="btn-menu" title="菜单 Esc">≡</button>
+      </div>
+    </header>
+
+    <aside id="minimap-wrap">
+      <div id="minimap-frame"><canvas id="minimap" width="180" height="180"></canvas><div id="minimap-n">N</div></div>
+      <div id="quest-tracker">
+        <div id="quest-title">任务</div>
+        <div id="quest-step">正在读取回响…</div>
+        <div id="quest-dist"></div>
+      </div>
+    </aside>
+
+    <div id="party"></div>
+
+    <div id="player-bars">
+      <div id="player-name">烬 · Lv.1</div>
+      <div class="bar hp"><i id="hp-fill"></i><span id="hp-text"></span></div>
+      <div class="bar stamina"><i id="stamina-fill"></i></div>
+      <div class="bar energy"><i id="energy-fill"></i></div>
+    </div>
+
+    <div id="skill-bar">
+      <div class="skill-slot" id="slot-skill"><div class="skill-key">E</div><div class="skill-name">焚风斩</div><div class="cd-mask" id="cd-skill"></div><div class="cd-text" id="cd-skill-t"></div></div>
+      <div class="skill-slot burst" id="slot-burst"><div class="skill-key">Q</div><div class="skill-name">赤烬天降</div><div class="cd-mask" id="cd-burst"></div><div class="cd-text" id="cd-burst-t"></div></div>
+    </div>
+
+    <div id="boss-bar" class="hidden">
+      <div class="boss-head"><span id="boss-name">风蚀巨像</span><span id="boss-phase">一阶段</span></div>
+      <div class="boss-hp"><i id="boss-fill"></i></div>
+    </div>
+
+    <div id="interact-prompt" class="hidden"><span class="key">F</span><span id="interact-label"></span></div>
+    <div id="lock-hint" class="hidden">锁定中 · 中键解除</div>
+    <div id="toast-layer"></div>
+    <div id="fps" class="hidden">60</div>
+    <div id="controls-hint">WASD 移动 · 鼠标视角 · 左键攻击 · E/Q 技能 · Shift 冲刺/闪避 · 空格 跳跃/风之翼 · F 交互</div>
+  </div>
+
+  <!-- 移动端 -->
+  <div id="mobile" class="hidden">
+    <div id="joy-zone"></div>
+    <div id="joy-base"><div id="joy-ring"></div><div id="joy-stick"></div></div>
+    <div id="look-zone"></div>
+    <div id="aim-line"></div>
+    <button id="btn-attack" class="mbtn attack" aria-label="普攻"><span>攻</span></button>
+    <button id="btn-skill" class="mbtn skill" aria-label="元素战技 E"><span>E</span></button>
+    <button id="btn-burst" class="mbtn burst" aria-label="元素爆发 Q"><span>Q</span></button>
+    <button id="btn-dodge" class="mbtn dodge" aria-label="闪避"><span>闪</span></button>
+    <button id="btn-jump" class="mbtn jump" aria-label="跳跃"><span>跳</span></button>
+    <button id="btn-interact" class="mbtn interact hidden" aria-label="交互"><span>F</span></button>
+    <div id="m-top">
+      <button class="m-icon" data-panel="map">图</button>
+      <button class="m-icon" data-panel="character">角</button>
+      <button class="m-icon" data-panel="gacha">祈</button>
+      <button class="m-icon" data-panel="menu">≡</button>
+    </div>
+  </div>
+
+  <div id="dmg-layer"></div>
+
+  <!-- 对话 -->
+  <div id="dialog" class="hidden">
+    <div class="dialog-box">
+      <div class="dialog-who" id="dialog-who">墨</div>
+      <div class="dialog-text" id="dialog-text"></div>
+      <div class="dialog-hint" id="dialog-hint">点击 / 空格 继续</div>
+    </div>
+  </div>
+
+  <!-- 面板 -->
+  <div id="panel" class="hidden">
+    <div class="panel-box">
+      <header class="panel-head"><h2 id="panel-title">角色</h2><button id="panel-close" aria-label="关闭">×</button></header>
+      <div class="panel-tabs" id="panel-tabs"></div>
+      <div class="panel-body" id="panel-body"></div>
+    </div>
+  </div>
+
+  <!-- 标题页 -->
+  <div id="title">
+    <div class="title-vignette"></div>
+    <div class="title-card">
+      <div class="title-eyebrow">AETHERIA ECHO</div>
+      <h1>余响之环</h1>
+      <div class="title-rule"></div>
+      <p class="title-sub">大地被「碑」钉住，元素是物质留下的余响。<br>能听见余响、并让它们排队的人，叫回响者。</p>
+      <div class="title-actions">
+        <button id="btn-start" class="gold-btn">开始旅程</button>
+        <button id="btn-continue" class="ghost-btn">继续</button>
+      </div>
+      <div class="title-meta">
+        <span id="title-version">v0.8.0</span>
+        <span>·</span>
+        <span>单机 / 双人联机</span>
+        <span>·</span>
+        <button id="btn-title-coop" class="link-btn">房间码联机</button>
+      </div>
+      <div class="title-tip" id="title-tip">提示：按住左键 350ms 可蓄力重击。</div>
+    </div>
+    <div class="title-side">
+      <div class="side-line">风起之野 · 苍岩台地 · 墟海 · 熔风谷</div>
+    </div>
+  </div>
+
+  <div id="rotate">
+    <div class="rotate-glyph">⟳</div>
+    <div class="rotate-title">请横屏游玩</div>
+    <div class="rotate-sub">横过手机，世界会更宽</div>
+  </div>
+
+  <div id="loading"><div class="spinner"></div><div>正在唤醒回响…</div></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
