@@ -2,7 +2,9 @@
 import { heightAt, regionAt, WATER_LEVEL, WORLD_SIZE, REGIONS } from './terrain.js';
 import { bus } from './util.js';
 
+let _mapCache = null;
 export function makeWorldMap(size = 480) {
+  if (_mapCache && _mapCache.width === size) return _mapCache;
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d');
@@ -42,6 +44,7 @@ export function makeWorldMap(size = 480) {
     g.arc(half + r.x / scale, half + r.z / scale, r.r / scale, 0, Math.PI * 2);
     g.stroke();
   }
+  _mapCache = c;
   return c;
 }
 

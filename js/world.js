@@ -402,7 +402,11 @@ export class World {
 
     // 宝箱（InstancedMesh）
     const chests = [];
-    for (const c of CHAPTERS) c.chests.forEach((p, i) => chests.push({ id: `${c.key}_chest_${i + 1}`, chapter: c.id, x: p.x, z: p.z }));
+    for (const c of CHAPTERS) c.chests.forEach((p, i) => {
+      const id = `${c.key}_chest_${i + 1}`;
+      chests.push({ id, chapter: c.id, x: p.x, z: p.z });
+      this.interactables.push({ id, kind: 'chest', chapter: c.id, x: p.x, z: p.z, r: 2.2, label: '宝箱', active: true });
+    });
     this.chestEntries = chests;
     const bodyGeo = new THREE.BoxGeometry(0.66, 0.42, 0.46);
     const lidGeo = new THREE.BoxGeometry(0.7, 0.12, 0.5);

@@ -156,7 +156,7 @@ class Game {
       if (e.code === 'KeyE') this.pressed.add('KeyE');
       if (e.code === 'KeyQ') this.pressed.add('KeyQ');
       if (e.code === 'KeyF') this.pressed.add('KeyF');
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { this.shift.down = true; this.shift.at = performance.now(); }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { this.shift.down = true; this.shift.at = e.timeStamp || performance.now(); }
       if (e.code === 'KeyV') this.setView(this.viewMode === '3d' ? '2d' : '3d');
       if (e.code === 'Middle' || e.code === 'KeyT') this.pressed.add('LockOn');
       if (/^Digit[1-4]$/.test(e.code)) this.pendingSwitch = +e.code.slice(5) - 1;
@@ -172,7 +172,8 @@ class Game {
     window.addEventListener('keyup', e => {
       this.keys.delete(e.code);
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        if (this.shift.down && performance.now() - this.shift.at < 190) this.pressed.add('ShiftTap');
+        const held = (e.timeStamp || performance.now()) - this.shift.at;
+        if (this.shift.down && held < 190) this.pressed.add('ShiftTap');
         this.shift.down = false;
       }
     });
@@ -186,7 +187,6 @@ class Game {
       }
       if (e.button === 0) {
         this.mouse.left = true; this.mouse.downAt = performance.now();
-        this.pressed.add('MouseLeft');
       } else if (e.button === 2) {
         this.mouse.right = true;
       } else if (e.button === 1) {
@@ -194,7 +194,10 @@ class Game {
       }
     });
     window.addEventListener('mouseup', e => {
-      if (e.button === 0) this.mouse.left = false;
+      if (e.button === 0) {
+        if (this.mouse.left && performance.now() - this.mouse.downAt < 350) this.pressed.add('MouseLeft');
+        this.mouse.left = false;
+      }
       if (e.button === 2) this.mouse.right = false;
     });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -379,7 +382,6 @@ class Game {
       const still = { moveX: input.moveX, moveZ: input.moveZ, sprint: input.sprint, heavyHeld: input.heavyHeld, autoAim: true };
       for (let si = 0; si < steps; si++) {
         this.combat.update(sdt, si === 0 ? input : still);
-        if (si === 0) this.clearEdges();
       }
       this.updateInteraction();
       this.updateQuestGoto();

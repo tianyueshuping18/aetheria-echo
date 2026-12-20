@@ -785,16 +785,17 @@ export class UI {
       let timer = 0;
       attack.addEventListener('pointerdown', e => {
         e.preventDefault();
-        this.mobile.attack = true;
         this.mobile.attackHeld = true;
         this.vibrate();
-        timer = setTimeout(() => { if (this.mobile.attackHeld) this.mobile.heavyHeld = true; }, 350);
+        timer = setTimeout(() => { if (this.mobile.attackHeld) { this.mobile.heavyHeld = true; this.vibrate(); } }, 350);
       });
       const up = e => {
         e.preventDefault();
         clearTimeout(timer);
+        const wasHeavy = this.mobile.heavyHeld;
         this.mobile.attackHeld = false;
-        if (this.mobile.heavyHeld) { this.mobile.heavyHeld = false; this.mobile.attack = true; }
+        this.mobile.heavyHeld = false;
+        if (!wasHeavy) this.mobile.attack = true;
       };
       attack.addEventListener('pointerup', up);
       attack.addEventListener('pointercancel', up);
