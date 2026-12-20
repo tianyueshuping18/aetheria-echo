@@ -2,7 +2,7 @@
 // 版本唯一来源；标题页 / 设置页从这里读。
 import { NPCS, DIALOGUES, QUESTS, SPAWNS, STORY, CHAPTER_INTRO } from './content.js';
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 export const APP_NAME = 'AETHERIA ECHO';
 export const APP_SUB = '余响之环';
 

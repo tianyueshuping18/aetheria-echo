@@ -314,6 +314,9 @@ class Game {
       this.view.setActiveChar(CHAR_BY_ID[activeCharId()], activeCharId());
       this.view.cameraRig.dist = 5.6;
     } else {
+      this.view.cameraRig.yaw = Math.PI;
+      this.view.cameraRig.pitch = 0.24;
+      this.view.cameraRig.dist = 5.6;
       this.ui.showTitle();
     }
   }
@@ -370,6 +373,7 @@ class Game {
       { id: 'dodge', title: '闪避', text: '点「闪」闪避，0.35 秒无敌。', keys: ['闪'], target: '#btn-dodge' },
       { id: 'jump', title: '跳跃 / 风之翼', text: '点「跳」跳跃，空中再点一次展开风之翼。', keys: ['跳'], target: '#btn-jump' },
       { id: 'switch', title: '切换角色', text: '点击底部队伍头像切换角色。', keys: ['队伍头像'], target: '#party' },
+      { id: 'interact', title: '交互', text: '靠近锚点/宝箱时，点右侧「F」；宝箱、方碑、NPC 都用它。', keys: ['F'], target: '#btn-interact' },
       { id: 'map', title: '地图', text: '点右上「图」打开地图；再点一次关闭。', keys: ['图'], target: '.m-icon[data-panel="map"]' },
       { id: 'finish', title: '出发', text: '教程完成。跟着左上任务提示，去点亮第一座方碑。', keys: [] },
     ];
@@ -383,6 +387,7 @@ class Game {
       { id: 'dodge', title: '闪避', text: '按一下 Shift 闪避，0.35 秒无敌；按住 Shift 疾跑。', keys: ['Shift'] },
       { id: 'jump', title: '跳跃 / 风之翼', text: '按空格跳跃，空中再按一次展开风之翼。', keys: ['空格'] },
       { id: 'switch', title: '切换角色', text: '按 1–4 切换队伍角色。', keys: ['1', '2', '3', '4'] },
+      { id: 'interact', title: '交互', text: '走到出生点旁的传送锚点，按 F 解锁；宝箱、方碑、NPC 都用 F。', keys: ['F'] },
       { id: 'map', title: '地图', text: '按 M 打开地图；M 或 Esc 关闭。', keys: ['M'] },
       { id: 'finish', title: '出发', text: '教程完成。跟着左上任务提示，去点亮第一座方碑。', keys: [] },
     ];
@@ -407,7 +412,7 @@ class Game {
     this.combat.setPos(0, 6);
     this.combat.player.rot = Math.PI;
     this.combat.player.energy = this.combat.player.energyMax;
-    const dummy = this.combat.spawnEnemy('training_dummy', 0, 2.8, { chapter: 1 });
+    const dummy = this.combat.spawnEnemy('training_dummy', 2.6, 4.6, { chapter: 1 });
     if (dummy) { dummy.hp = 999999; dummy.maxHP = 999999; dummy.guard = 1; dummy.awake = true; }
     this.tutorial = {
       active: true, step: 0, device, actions: {}, look: 0, delay: 0,
